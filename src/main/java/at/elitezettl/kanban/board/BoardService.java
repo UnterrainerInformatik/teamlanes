@@ -65,6 +65,9 @@ public class BoardService {
     BoardLock boardLock;
 
     @Inject
+    BoardAccess boardAccess;
+
+    @Inject
     Event<BoardChanged> boardChanged;
 
     @Inject
@@ -74,16 +77,34 @@ public class BoardService {
     ZoneId zone;
 
     /**
-     * @param username the user {@code unread} and {@code unreadCardCount} are computed for (main account), whose lane
-     *                 is shown unless {@code kiosk}
-     * @param board    a valid board name (see {@link BoardName})
-     * @param kiosk    the wall screen's view: no own lane
+     * The view of {@code board} for the caller of the current request.
+     *
+     * @throws ApiException 404 naming board when the caller may not see the board
      */
     @Transactional
     public BoardDto snapshot(String username, String board, boolean kiosk) {
+        BoardVisibility visibility = boardAccess.caller();
+        boardAccess.checkVisible(visibility, board);
+        return snapshot(username, board, kiosk, visibility);
+    }
+
+    /**
+     * @param username   the user {@code unread} and {@code unreadCardCount} are computed for (main account), whose
+     *                   lane is shown unless {@code kiosk}
+     * @param board      a valid board name (see {@link BoardName})
+     * @param kiosk      the wall screen's view: no own lane, and no cards of other protected boards
+     * @param visibility what the user may see; cards of other boards are left out, and so are the board's own cards
+     *                   when the user may not see it (a stream whose board was protected meanwhile)
+     */
+    @Transactional
+    public BoardDto snapshot(String username, String board, boolean kiosk, BoardVisibility visibility) {
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, zone);
-        List<CardEntity> open = cards.allOpen().stream().sorted(CardService.BOARD_ORDER).toList();
+        BoardVisibility view = kiosk ? visibility.forKiosk(board) : visibility;
+        List<CardEntity> open = cards.allOpen().stream()
+                .filter(card -> view.canSee(card.board))
+                .sorted(CardService.BOARD_ORDER)
+                .toList();
         boolean focus = open.stream().anyMatch(card -> card.board.equals(board));
         LaneEntity own = kiosk || username == null ? null
                 : lanes.findByUsername(username).map(LaneEntity::mainLane).filter(lane -> lane.active).orElse(null);
@@ -137,22 +158,24 @@ public class BoardService {
                     : new BoardLaneDto(LaneKind.PERSON, lane.username, lane.firstName, lane.lastName,
                             lane.displayName(), lane.email, lane.active, lane.colorIndex, count, laneCards));
         });
-        return new BoardDto(board, focus, result, overdue, unread, seasons.current(today).map(Season::id).orElse(null),
+        return new BoardDto(board, visibility.role(board), focus, result, overdue, unread, seasons.current(today).map(Season::id).orElse(null),
                 now);
     }
 
     /**
-     * Every stored board, also those without open cards, by name.
+     * Every stored board the caller may see, also those without open cards, by name.
      *
      * @param username the caller (main account), whose open cards per board are counted; {@code null} for a caller
      *                 without a person, who then has none
      */
     @Transactional
     public List<BoardSummaryDto> boards(String username) {
+        BoardVisibility visibility = boardAccess.caller();
         Map<String, long[]> counts = openCounts(username);
         return em.createQuery("select b.name from BoardEntity b order by b.name", String.class).getResultList()
                 .stream()
-                .map(name -> summary(name, counts.getOrDefault(name, new long[2])))
+                .filter(visibility::canSee)
+                .map(name -> summary(name, counts.getOrDefault(name, new long[2]), visibility))
                 .toList();
     }
 
@@ -161,28 +184,33 @@ public class BoardService {
      *
      * @param name a board name from the path, checked here
      * @return whether it was created, and its summary for {@code username}
+     * @throws ApiException 404 for a protected board the caller may not see
      */
     @Transactional
     public Created create(String username, String name) {
         String board = BoardName.valid(name);
         boardLock.acquire();
+        BoardVisibility visibility = boardAccess.caller();
+        boardAccess.checkVisible(visibility, board);
         boolean created = boardRepository.ensure(board);
         if (created) {
             boardChanged.fire(new BoardChanged("board created"));
         }
-        return new Created(created, summary(board, openCounts(username).getOrDefault(board, new long[2])));
+        return new Created(created, summary(board, openCounts(username).getOrDefault(board, new long[2]), visibility));
     }
 
     /**
-     * Deletes a board without open cards. Its done cards keep their board name.
+     * Deletes a board without open cards. Its done cards keep their board name, and its protection stays stored.
      *
      * @param name a board name from the path, checked here
-     * @throws ApiException 409 for the default board or while the board has open cards, 404 when it is not stored
+     * @throws ApiException 409 for the default board or while the board has open cards, 404 when it is not stored or
+     *                      the caller may not see it
      */
     @Transactional
     public void delete(String name) {
         String board = BoardName.valid(name);
         boardLock.acquire();
+        boardAccess.checkVisible(boardAccess.caller(), board);
         BoardEntity entity = boardRepository.findById(board);
         if (entity == null) {
             throw ApiException.notFound("There is no board '" + board + "'.");
@@ -212,8 +240,9 @@ public class BoardService {
         return counts;
     }
 
-    private static BoardSummaryDto summary(String name, long[] counts) {
-        return new BoardSummaryDto(name, counts[0], counts[1], counts[0] == 0 && !BoardName.DEFAULT.equals(name));
+    private static BoardSummaryDto summary(String name, long[] counts, BoardVisibility visibility) {
+        return new BoardSummaryDto(name, counts[0], counts[1], counts[0] == 0 && !BoardName.DEFAULT.equals(name),
+                visibility.role(name));
     }
 
     /** The answer of {@link #create}: {@code created} is {@code false} when the board existed already. */

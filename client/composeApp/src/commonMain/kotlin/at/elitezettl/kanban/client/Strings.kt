@@ -31,6 +31,24 @@ interface Strings {
 
     /** Label and tooltip of the delete button of an empty board in the board list. */
     val deleteBoard: String
+    /** `Neues Board …` next to `Board öffnen`, for callers with client roles. */
+    val newBoard: String
+    val newBoardTitle: String
+    val boardNameLabel: String
+    /** Label of the role choice: `Nur für Rolle`. */
+    val onlyForRole: String
+    /** The choice that leaves a board public: `Alle`. */
+    val everyone: String
+    /** `Zugriff …` in the user menu of a board. */
+    val boardAccess: String
+    fun boardAccessTitle(board: String): String
+    /** The lock of a protected board for screen readers: `Nur für Rolle <role>`. */
+    fun onlyForRoleNamed(role: String): String
+    val save: String
+    val accessHasCards: String
+    val accessRoleNotHeld: String
+    val accessInvalidName: String
+    val accessNotFound: String
     val openBoard: String
     val openBoardHint: String
     val open: String

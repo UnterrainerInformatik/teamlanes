@@ -168,6 +168,25 @@ class NotificationRecordingTest {
                         FakeKeycloakUsers.SINA));
     }
 
+    @Test
+    void protectedBoardIsMailedOnlyToHolders() {
+        keycloak.setRoleMembers("accounting", GEORG, ANNA, FakeKeycloakUsers.SINA);
+        RequestSpecification holder = given().auth()
+                .oauth2(Tokens.withBoardRoles(GEORG, "Georg Huber", "accounting")).contentType(ContentType.JSON);
+        holder.body(Map.of("role", "accounting")).put("/api/boards/accounting/access").then().statusCode(200);
+        long id = holder.body(Map.of("text", "Belege", "assignee", FakeKeycloakUsers.SINA, "board", "accounting"))
+                .post("/api/cards").then().statusCode(201).extract().jsonPath().getLong("id");
+        keycloak.setRoleMembers("accounting", GEORG, ANNA);
+        laneSync.sync();
+        QuarkusTransaction.requiringNew().run(pending::deleteAll);
+
+        move(given().auth().oauth2(Tokens.withBoardRoles(GEORG, "Georg Huber", "accounting"))
+                .contentType(ContentType.JSON), id, ANNA);
+
+        assertThat(rows()).extracting(row -> row.recipient, row -> row.kind)
+                .containsExactly(tuple(ANNA, NoticeKind.ASSIGNED));
+    }
+
     private static RequestSpecification asSina() {
         return given().auth().oauth2(Tokens.sina()).contentType(ContentType.JSON);
     }

@@ -23,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
@@ -145,15 +146,19 @@ internal fun columnsThatFit(width: Dp, column: Dp = BOARD_COLUMN_WIDTH, gap: Dp 
  * then every stored board, each with its count; a click opens one. A board without open cards is drawn muted, and a
  * deletable one has a delete button at its end that deletes it at once, without asking, and reloads the list. The boards stand in columns filled top to
  * bottom (see [boardListLayout]), measured from the space below the field, so the list reflows when the window
- * changes. A board with cards of the caller is highlighted and shows how many are theirs. The list is loaded each time
- * the screen is shown. [onOpen] moves to the address of a board.
+ * changes. A board with cards of the caller is highlighted and shows how many are theirs; a protected board carries a
+ * lock and its role. For a caller with client roles `Neues Board …` next to the field creates a board, protected by
+ * one of them if chosen. The list is loaded each time the screen is shown. [onOpen] moves to the address of a board.
  */
 @Composable
 fun BoardListScreen(store: BoardStore, onOpen: (String) -> Unit) {
     val boards by store.boards.collectAsState()
+    val me by store.me.collectAsState()
     LaunchedEffect(store) { store.loadBoards() }
     val scope = rememberCoroutineScope()
     var typed by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf(false) }
+    val boardRoles = me?.boardRoles.orEmpty()
     val openTyped = { if (typed.isNotBlank()) onOpen(boardPath(typed)) }
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().startPageBackground().padding(PAGE_PADDING)) {
@@ -213,6 +218,9 @@ fun BoardListScreen(store: BoardStore, onOpen: (String) -> Unit) {
                             },
                         )
                         Button(onClick = openTyped, enabled = typed.isNotBlank()) { Text(strings.open) }
+                        if (boardRoles.isNotEmpty()) {
+                            OutlinedButton(onClick = { creating = true }) { Text(strings.newBoard, maxLines = 1) }
+                        }
                     }
                     Text(
                         strings.boardListTitle,
@@ -247,6 +255,9 @@ fun BoardListScreen(store: BoardStore, onOpen: (String) -> Unit) {
             }
         }
     }
+    if (creating) {
+        NewBoardDialog(store, boardRoles, onOpen = onOpen, onClose = { creating = false })
+    }
 }
 
 @Composable
@@ -270,6 +281,7 @@ private fun BoardEntry(board: BoardSummaryDto, onClick: () -> Unit, onDelete: ()
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(board.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
+            board.role?.let { RoleMark(it, Modifier.widthIn(max = 120.dp)) }
             if (mine) {
                 Text(strings.mineOnBoard(board.myOpenCardCount), style = MaterialTheme.typography.labelLarge,
                     color = accent)

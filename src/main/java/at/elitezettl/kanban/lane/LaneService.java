@@ -5,11 +5,14 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import at.elitezettl.kanban.board.BoardAccess;
 import at.elitezettl.kanban.common.ApiException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 import jakarta.transaction.Transactional;
 
 /**
@@ -32,10 +35,14 @@ public class LaneService {
     @Inject
     EntityManager em;
 
+    @Inject
+    BoardAccess boardAccess;
+
     /**
      * {@code Offen}, every active person lane (also empty ones) and inactive lanes that still hold open cards, in
      * lane order. Lanes merged into a main lane are left out. The {@value #QUICK_PICK_LIMIT} active person lanes with
-     * the most open cards get a {@code quickPickRank}, ties in lane order.
+     * the most open cards get a {@code quickPickRank}, ties in lane order. Counts and ranks leave out the cards of
+     * protected boards the caller may not see.
      */
     @Transactional
     public List<LaneDto> list() {
@@ -59,14 +66,18 @@ public class LaneService {
     }
 
     /**
-     * Number of open cards per lane id; key {@code null} is {@code Offen}.
+     * Number of open cards per lane id that the caller may see; key {@code null} is {@code Offen}.
      */
     public Map<Long, Long> openCardCounts() {
+        Set<String> hidden = boardAccess.caller().hidden();
         Map<Long, Long> counts = new HashMap<>();
-        em.createQuery("select l.id, count(c) from CardEntity c left join c.lane l where c.done = false group by l.id",
-                Object[].class)
-                .getResultList()
-                .forEach(row -> counts.put((Long) row[0], (Long) row[1]));
+        TypedQuery<Object[]> query = em.createQuery("select l.id, count(c) from CardEntity c left join c.lane l "
+                + "where c.done = false" + (hidden.isEmpty() ? "" : " and c.board not in :hidden") + " group by l.id",
+                Object[].class);
+        if (!hidden.isEmpty()) {
+            query.setParameter("hidden", hidden);
+        }
+        query.getResultList().forEach(row -> counts.put((Long) row[0], (Long) row[1]));
         return counts;
     }
 

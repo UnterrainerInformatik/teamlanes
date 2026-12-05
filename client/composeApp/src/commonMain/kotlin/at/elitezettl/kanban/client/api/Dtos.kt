@@ -105,6 +105,8 @@ data class LaneDto(
 data class BoardDto(
     val lanes: List<LaneDto>,
     val board: String = DEFAULT_BOARD,
+    /** The client role that protects the board, `null` for a public board. */
+    val role: String? = null,
     val focus: Boolean = false,
     val overdueCardCount: Int = 0,
     /** Open cards with [CardDto.unread] counted by the server (only the board's own cards with [focus]). */
@@ -167,8 +169,8 @@ data class SeasonDto(
 data class SeasonsDto(val current: String? = null, val seasons: List<SeasonDto> = emptyList())
 
 /**
- * One entry of `GET /api/boards`: a stored board, its open cards, how many of them are the caller's, and whether it can
- * be deleted (no open cards, not the default board).
+ * One entry of `GET /api/boards`: a stored board, its open cards, how many of them are the caller's, whether it can
+ * be deleted (no open cards, not the default board), and the role that protects it (`null`: public).
  */
 @Serializable
 data class BoardSummaryDto(
@@ -176,6 +178,18 @@ data class BoardSummaryDto(
     val openCardCount: Int = 0,
     val myOpenCardCount: Int = 0,
     val deletable: Boolean = false,
+    val role: String? = null,
+)
+
+/**
+ * `GET` / `PUT /api/boards/{name}/access`: the role that protects the board (`null`: public) and the user names of
+ * the people who hold it, the only ones its cards can be assigned to.
+ */
+@Serializable
+data class BoardAccessDto(
+    val board: String,
+    val role: String? = null,
+    val members: List<String> = emptyList(),
 )
 
 /** The caller's e-mail notification switch from `GET` / `PUT /api/me/notifications`. */
@@ -199,6 +213,8 @@ data class MeDto(
     val roles: List<String> = emptyList(),
     /** Whether the caller is an administrator (always in open mode); the server checks on its own. */
     val admin: Boolean = false,
+    /** The caller's client roles, which can protect a board; empty in open mode. */
+    val boardRoles: List<String> = emptyList(),
 )
 
 /** Body of `POST /api/admin/test-mail`. */

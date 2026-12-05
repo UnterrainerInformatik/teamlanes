@@ -34,7 +34,10 @@ public class BoardResource {
             + "(true for another board). focus is true when the board has open cards; then openCardCount, "
             + "overdueCardCount (open cards with overdue true) and unreadCardCount (open cards with unread true for the caller) count only the board's "
             + "own cards, otherwise all cards of the view. Every card's unread is computed for the caller. Done cards "
-            + "are not part of it; GET /api/lanes lists all lanes. An invalid board name is 400 naming board.")
+            + "are not part of it; GET /api/lanes lists all lanes. Cards of protected boards the caller does not hold the "
+            + "role of are left out everywhere, and with kiosk=1 cards of every other protected board too. An "
+            + "invalid board name is 400 naming board; a protected board the caller may not see is 404. role is "
+            + "the role that protects the board, null for a public board.")
     public BoardDto board(
             @Parameter(description = "Board name; absent means cms.") @QueryParam("board") String name,
             @Parameter(description = "1 for the wall screen's view, without the caller's own lane.") @QueryParam("kiosk") String kiosk) {

@@ -16,6 +16,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.jboss.logging.Logger;
 
 import at.elitezettl.kanban.access.Access;
+import at.elitezettl.kanban.board.BoardMembers;
 import at.elitezettl.kanban.common.ApiException;
 import at.elitezettl.kanban.live.BoardChanged;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -26,7 +27,8 @@ import jakarta.inject.Inject;
 
 /**
  * Keeps one lane per realm user: at start-up, every {@code kanban.lane-sync.interval} and on
- * {@code POST /api/lanes/sync}. Accounts of one person (same name, listed mail domains) are merged into the main
+ * {@code POST /api/lanes/sync}, refreshing the holders of the roles that protect boards ({@link BoardMembers}) after
+ * each run. Accounts of one person (same name, listed mail domains) are merged into the main
  * account's lane. One run at a time; a failed run changes nothing. Keycloak mode only: in open mode the people are
  * kept by {@link PeopleService}, the schedule does nothing and {@link #sync()} answers {@code 409}.
  */
@@ -57,6 +59,9 @@ public class LaneSync {
 
     @Inject
     Access access;
+
+    @Inject
+    BoardMembers boardMembers;
 
     @Inject
     Clock clock;
@@ -101,6 +106,7 @@ public class LaneSync {
             }
             int changes = QuarkusTransaction.requiringNew().call(() -> apply(users));
             refreshPersonAccounts();
+            boardMembers.refreshAll();
             LOG.infof("Lane sync: %d users, %d lane changes", users.size(), changes);
         } finally {
             lock.unlock();

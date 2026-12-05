@@ -48,7 +48,9 @@ flowchart LR
   `WWW-Authenticate: Bearer resource_metadata="…"`, which points MCP clients to Keycloak.
 - Every signed-in user may do everything: read the board, create, edit, move, finish, reopen and delete any card.
   No role is needed, except for the administration tasks (setting season extra dates, sending a test mail), which
-  need the client role `admin` of `cms-kanban`; see [Administrators](#administrators-the-client-role-admin).
+  need the client role `admin` of `cms-kanban`; see [Administrators](#administrators-the-client-role-admin). A board
+  protected by a role is the other exception: only holders of the role see it; see
+  [Protected boards](#protected-boards-client-roles-per-board).
 - The caller's `preferred_username`, `name` and `email` become `createdBy`, `createdByName`, `updatedBy` and `doneBy`.
   `GET /api/me` shows what the server read from the token.
 - The header `X-Kanban-Person` is ignored; only the token names the caller.
@@ -112,6 +114,56 @@ echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq .resourc
 
 Until somebody holds the role, nobody can change season dates in Keycloak mode.
 
+#### Protected boards: client roles per board
+
+A board can be protected by one client role of `cms-kanban` (the client of `kanban.role-client`). Only people whose
+token lists the role see the board and its cards; for everybody else it does not exist (`404`, left out of every
+list, count and stream). The server stores only the board name and the role name (table `board_access`); who holds
+the role is decided in Keycloak. Role names: 1 to 64 characters of `a-z`, `0-9`, `-`, `_`, `.`. Details of the
+behaviour: [rest-api.md](rest-api.md#protected-boards).
+
+```mermaid
+sequenceDiagram
+    actor Admin as Keycloak administrator
+    actor User as Holder of the role
+    participant KC as Keycloak (realm elite)
+    participant API as cms-kanban
+    Admin->>KC: cms-kanban → Roles → Create role "accounting"
+    Admin->>KC: assign the role to users or to a group
+    User->>KC: sign in / refresh token
+    KC-->>User: access token, resource_access.cms-kanban.roles = [accounting]
+    User->>API: GET /api/me
+    API-->>User: boardRoles ["accounting"]
+    User->>API: PUT /api/boards/accounting/access {"role": "accounting"}
+    API->>KC: holders of the role (admin API, service account)
+    API-->>User: 200 {role, members}
+```
+
+Steps for a new protected board:
+
+1. Create the role: `Clients` → `cms-kanban` → `Roles` → `Create role`, name e.g. `accounting`, save.
+2. Give it to people: `Users` → the user → `Role mapping` → `Assign role` → filter by clients → `cms-kanban`
+   `accounting`. Or to a group: `Groups` → the group → `Role mapping` → the same; members of the group and of its
+   subgroups hold it. Composite roles are not expanded by the server's member list (they still count in tokens).
+3. The holder signs in again (or waits for the next token refresh; access tokens live 5 minutes) and checks
+   `GET /api/me`: `boardRoles` must list the role.
+4. The holder creates the board with `Neues Board …` in the web client (or `PUT /api/boards/{name}/access`, MCP
+   `set_board_access`). Only a board without any card can be protected, and only with a role the caller holds.
+
+The server reads the holders of each protected board's role through the admin API (users of the role, members of
+groups that have it with their subgroups, a secondary account counting for its person), refreshed with every lane
+sync and when a role is set. It uses them only to restrict assignees and the person picker; what a caller may see
+always comes from the caller's own token. The service account needs `view-clients` (listing the holders of a client
+role) and `query-groups` (subgroups of a group with the role) next to `view-users` and `query-users`; all are in the
+partial import. Checked against Keycloak 25 on 2026-12-05.
+
+Hosted chat apps: tokens of `cms-kanban-m365` carry the `cms-kanban` client roles only while that client has
+`Full scope allowed`. Check with `GET /api/me` from the chat app (`boardRoles`) when a protected board seems missing
+there.
+
+In open mode nobody holds a role: protection cannot be set (`409`), and boards protected in Keycloak mode are hidden
+from everybody until Keycloak mode is back.
+
 #### Backend secret
 
 Keycloak generates the secret of `cms-kanban-backend` on import. Copy it from `Clients` → `cms-kanban-backend` →
@@ -126,7 +178,8 @@ The lane sync needs the service account to read users. If `POST /api/lanes/sync`
 `403` from `/admin/realms/elite/users`, check both of these in realm `elite`:
 
 1. `Clients` → `cms-kanban-backend` → `Service account roles` → `Assign role` → filter by clients →
-   `realm-management`: `view-users`, `query-users`, `view-clients`, `query-clients`.
+   `realm-management`: `view-users`, `query-users`, `view-clients`, `query-clients`, `query-groups` (`view-clients`
+   and `query-groups` read the holders of the roles that protect boards).
 2. `Clients` → `cms-kanban-backend` → `Client scopes` → `cms-kanban-backend-dedicated` → `Scope` →
    `Full scope allowed` on. The admin API looks only at the roles inside the token; with full scope off and no scope
    mapping the token carries none. (The first import had this off; the file is fixed since.)

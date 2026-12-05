@@ -2,6 +2,9 @@ package at.elitezettl.kanban.support;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -26,9 +29,11 @@ public class FakeKeycloakUsers implements KeycloakUsers {
     private final List<KeycloakUser> users = new CopyOnWriteArrayList<>();
     private volatile boolean unreachable;
     private final AtomicInteger fetches = new AtomicInteger();
+    private final Map<String, Set<String>> roleMembers = new ConcurrentHashMap<>();
 
     public void reset() {
         unreachable = false;
+        roleMembers.clear();
         users.clear();
         users.add(new KeycloakUser("kc-georg", GEORG, "Georg", "Huber", GEORG, true));
         users.add(new KeycloakUser("kc-sina", SINA, "Sina", "Muster", SINA, true));
@@ -42,6 +47,11 @@ public class FakeKeycloakUsers implements KeycloakUsers {
 
     public void remove(String id) {
         users.removeIf(existing -> existing.id().equals(id));
+    }
+
+    /** The user names that hold the client role {@code role} of cms-kanban from now on. */
+    public void setRoleMembers(String role, String... usernames) {
+        roleMembers.put(role, Set.of(usernames));
     }
 
     public void setUnreachable(boolean unreachable) {
@@ -60,5 +70,13 @@ public class FakeKeycloakUsers implements KeycloakUsers {
             throw new IllegalStateException("Connection refused: auth.elite-zettl.at");
         }
         return new ArrayList<>(users);
+    }
+
+    @Override
+    public Set<String> roleMembers(String clientId, String role) {
+        if (unreachable) {
+            throw new IllegalStateException("Connection refused: auth.elite-zettl.at");
+        }
+        return roleMembers.getOrDefault(role, Set.of());
     }
 }

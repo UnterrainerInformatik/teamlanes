@@ -153,7 +153,7 @@ class KanbanToolsTest {
             assertThat(page.tools()).extracting(tool -> tool.name()).containsExactlyInAnyOrder("list_lanes",
                     "list_cards", "list_done_cards", "get_card", "create_card", "update_card", "finish_card", "reopen_card",
                     "delete_card", "list_seasons", "set_season_extra_dates", "add_person", "rename_person", "remove_person",
-                    "get_my_board", "place_my_card");
+                    "get_my_board", "place_my_card", "set_board_access");
             assertThat(page.tools()).allSatisfy(tool -> assertThat(tool.description()).isNotBlank());
             assertThat(page.tools()).filteredOn(tool -> tool.name().equals("create_card")
                     || tool.name().equals("update_card"))

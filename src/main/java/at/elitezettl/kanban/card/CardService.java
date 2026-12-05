@@ -17,8 +17,10 @@ import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import at.elitezettl.kanban.board.BoardAccess;
 import at.elitezettl.kanban.board.BoardName;
 import at.elitezettl.kanban.board.BoardRepository;
+import at.elitezettl.kanban.board.BoardVisibility;
 import at.elitezettl.kanban.common.ApiException;
 import at.elitezettl.kanban.identity.CurrentUser;
 import at.elitezettl.kanban.lane.LaneEntity;
@@ -33,7 +35,8 @@ import jakarta.transaction.Transactional;
 
 /**
  * All card writes. Every write that changes positions locks the board first and leaves the positions of every lane
- * dense ({@code 0 .. n-1}).
+ * dense ({@code 0 .. n-1}). Cards of a protected board the caller may not see do not exist for the caller (404), and a
+ * card of a protected board goes only to a holder of its role.
  */
 @ApplicationScoped
 public class CardService {
@@ -65,6 +68,9 @@ public class CardService {
 
     @Inject
     BoardRepository boardRepository;
+
+    @Inject
+    BoardAccess boardAccess;
 
     @Inject
     CurrentUser currentUser;
@@ -104,7 +110,9 @@ public class CardService {
         LocalDate dueDate = CardRules.validDueDate(request.dueDate());
         CardPriority priority = CardRules.validPriority(request.priority());
         String board = BoardName.valid(request.board());
+        boardAccess.checkVisible(boardAccess.caller(), board);
         LaneEntity lane = laneService.resolveAssignee(request.assignee(), "assignee");
+        boardAccess.checkAssignee(board, lane);
         if (priority == CardPriority.PARKED) {
             CardRules.checkParked(dueDate);
         } else if (dueDate == null) {
@@ -135,14 +143,20 @@ public class CardService {
     }
 
     /**
-     * Open cards in board order, optionally of one lane and of one board.
+     * Open cards in board order, optionally of one lane and of one board, without the cards of boards the caller may
+     * not see.
      *
      * @param assignee a user name, {@link #OPEN_LANE_QUERY} for {@code Offen}, or {@code null} for all
      * @param board    a board name, or {@code null} for all boards
+     * @throws ApiException 404 naming board for a protected board the caller may not see
      */
     @Transactional
     public List<CardDto> list(String assignee, String board) {
         String onlyBoard = board == null ? null : BoardName.valid(board);
+        BoardVisibility visibility = boardAccess.caller();
+        if (onlyBoard != null) {
+            boardAccess.checkVisible(visibility, onlyBoard);
+        }
         List<CardEntity> found;
         if (assignee == null || assignee.isBlank()) {
             found = cards.allOpen().stream().sorted(BOARD_ORDER).toList();
@@ -154,13 +168,15 @@ public class CardService {
                     .map(cards::openInLane)
                     .orElse(List.of());
         }
-        return toDtos(onlyBoard == null ? found
-                : found.stream().filter(card -> card.board.equals(onlyBoard)).toList());
+        return toDtos(found.stream()
+                .filter(card -> onlyBoard == null ? visibility.canSee(card.board) : card.board.equals(onlyBoard))
+                .toList());
     }
 
     /**
      * One page of done cards, the most recently finished first, with the number of all matching ones. Every argument
-     * is optional ({@code null} or blank for any) and they combine with AND.
+     * is optional ({@code null} or blank for any) and they combine with AND. Cards of boards the caller may not see
+     * are never listed nor counted.
      *
      * @param board        a board name
      * @param createdBy    the user name of the creator
@@ -198,8 +214,8 @@ public class CardService {
         }
         List<String> words = isBlank(query) ? List.of()
                 : List.of(query.strip().toLowerCase(Locale.ROOT).split("\\s+"));
-        DoneCardFilter filter = new DoneCardFilter(onlyBoard, isBlank(createdBy) ? null : createdBy.strip(), openLane,
-                lane, noMatch, words, fromDay == null ? null : fromDay.atStartOfDay(zone).toInstant(),
+        DoneCardFilter filter = new DoneCardFilter(onlyBoard, boardAccess.caller().hidden(),
+                isBlank(createdBy) ? null : createdBy.strip(), openLane, lane, noMatch, words, fromDay == null ? null : fromDay.atStartOfDay(zone).toInstant(),
                 toDay == null ? null : toDay.plusDays(1).atStartOfDay(zone).toInstant());
         return new DoneCardsDto(toDtos(cards.done(filter, pageSize, skip)), cards.countDone(filter));
     }
@@ -319,6 +335,9 @@ public class CardService {
             card.priority = priority;
         }
         boolean moved = hasAssignee && !sameLane(card.lane, target);
+        if (moved) {
+            boardAccess.checkAssignee(card.board, target);
+        }
         if (!card.done && (moved || reprioritized)) {
             place(card, moved ? target : card.lane, null, null);
         }
@@ -375,10 +394,14 @@ public class CardService {
         if (body.has(BoardName.FIELD) && !body.get(BoardName.FIELD).isNull()) {
             JsonNode value = body.get(BoardName.FIELD);
             view = BoardName.valid(value.isTextual() ? value.asText() : "");
+            boardAccess.checkVisible(boardAccess.caller(), view);
         }
         LaneEntity target = resolveTarget(body.get("assignee"));
         if (card.done) {
             throw ApiException.conflict("Card " + id + " is done; reopen it before moving it.");
+        }
+        if (!sameLane(card.lane, target)) {
+            boardAccess.checkAssignee(card.board, target);
         }
         LaneEntity before = card.lane;
         place(card, target, position, view);
@@ -510,9 +533,10 @@ public class CardService {
         readMarked.fire(new ReadMarked(username));
     }
 
+    /** The card, when the caller may see it. */
     private CardEntity find(long id) {
         CardEntity card = cards.findById(id);
-        if (card == null) {
+        if (card == null || !boardAccess.caller().canSee(card.board)) {
             throw ApiException.notFound("Card " + id + " does not exist.");
         }
         return card;

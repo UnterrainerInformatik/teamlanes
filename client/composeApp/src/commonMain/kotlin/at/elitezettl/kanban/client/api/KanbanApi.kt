@@ -21,6 +21,8 @@ import io.ktor.http.formUrlEncode
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * The REST API of `docs/rest-api.md`. Every request carries the bearer token from [tokens] (none in open
@@ -50,6 +52,20 @@ class KanbanApi(
     suspend fun deleteBoard(name: String) {
         call(HttpMethod.Delete, "/api/boards/${name.encodeURLPathPart()}")
     }
+
+    /** Stores a board without cards (`201`, or `200` when it exists already). */
+    suspend fun createBoard(name: String) {
+        call(HttpMethod.Put, "/api/boards/${name.encodeURLPathPart()}")
+    }
+
+    suspend fun boardAccess(name: String): BoardAccessDto =
+        call(HttpMethod.Get, "/api/boards/${name.encodeURLPathPart()}/access").body()
+
+    /** Protects the board with [role], or makes it public with `null` (sent as an explicit `null`). */
+    suspend fun setBoardAccess(name: String, role: String?): BoardAccessDto =
+        call(HttpMethod.Put, "/api/boards/${name.encodeURLPathPart()}/access") {
+            jsonBody(buildJsonObject { put("role", role) })
+        }.body()
 
     suspend fun lanes(): List<LaneDto> = call(HttpMethod.Get, "/api/lanes").body()
 

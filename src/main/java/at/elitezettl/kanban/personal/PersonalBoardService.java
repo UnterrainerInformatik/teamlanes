@@ -17,7 +17,9 @@ import java.util.TreeSet;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import at.elitezettl.kanban.board.BoardAccess;
 import at.elitezettl.kanban.board.BoardName;
+import at.elitezettl.kanban.board.BoardVisibility;
 import at.elitezettl.kanban.card.BoardLock;
 import at.elitezettl.kanban.card.CardDto;
 import at.elitezettl.kanban.card.CardEntity;
@@ -41,7 +43,8 @@ import jakarta.transaction.Transactional;
  * (drops places of cards that are done, deleted or assigned to someone else, appends the owner's unplaced open cards
  * to the end of the inbox in team lane order) and writes the result back in the same transaction, so the rules of
  * "placement follows the assignment" hold without hooks in the card code. Every operation takes the board lock, so
- * concurrent reconciliations cannot place a card twice. Positions are dense per lane, lanes dense per owner.
+ * concurrent reconciliations cannot place a card twice. Positions are dense per lane, lanes dense per owner. Cards of
+ * protected boards the owner may not see (a role they lost) keep their place but are left out of every answer.
  */
 @ApplicationScoped
 public class PersonalBoardService {
@@ -63,6 +66,9 @@ public class PersonalBoardService {
 
     @Inject
     DefaultLanguage defaultLanguage;
+
+    @Inject
+    BoardAccess boardAccess;
 
     @Inject
     EntityManager em;
@@ -93,16 +99,18 @@ public class PersonalBoardService {
     @Transactional
     public PersonalBoardDto snapshot(String owner, String acceptLanguage, String board) {
         String filter = board == null ? null : BoardName.valid(board);
-        return toDto(owner, open(owner, acceptLanguage), filter);
+        return toDto(owner, open(owner, acceptLanguage), filter, boardAccess.caller());
     }
 
     /**
      * The owner's personal board for an open stream: like {@link #snapshot}, but never creates lanes (the stream's
      * connect did that already); without lanes the board has none.
+     *
+     * @param visibility what the stream's owner may see, from the roles the stream was opened with
      */
     @Transactional
-    public PersonalBoardDto streamSnapshot(String owner, String board) {
-        return toDto(owner, open(owner, null, false), board);
+    public PersonalBoardDto streamSnapshot(String owner, String board, BoardVisibility visibility) {
+        return toDto(owner, open(owner, null, false), board, visibility);
     }
 
     /**
@@ -230,7 +238,7 @@ public class PersonalBoardService {
                 }
             }
         }
-        if (place == null) {
+        if (place == null || !boardAccess.caller().canSee(place.card.board)) {
             throw ApiException.conflict("Card " + cardId + " is not an open card assigned to you.");
         }
         source.places().remove(place);
@@ -355,7 +363,7 @@ public class PersonalBoardService {
     private PersonalBoardDto changed(String owner, List<LaneCards> board, String filter) {
         fire(owner);
         em.flush();
-        return toDto(owner, board, filter == null ? null : BoardName.valid(filter));
+        return toDto(owner, board, filter == null ? null : BoardName.valid(filter), boardAccess.caller());
     }
 
     private void fire(String owner) {
@@ -363,7 +371,7 @@ public class PersonalBoardService {
         personalBoardChanged.fire(new PersonalBoardChanged(owner));
     }
 
-    private PersonalBoardDto toDto(String owner, List<LaneCards> board, String filter) {
+    private PersonalBoardDto toDto(String owner, List<LaneCards> board, String filter, BoardVisibility visibility) {
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, zone);
         List<Long> ids = board.stream().flatMap(lane -> lane.places().stream()).map(place -> place.cardId).toList();
@@ -374,6 +382,9 @@ public class PersonalBoardService {
             List<CardDto> cards = new ArrayList<>();
             for (PersonalCardPlaceEntity place : lane.places()) {
                 CardEntity card = place.card;
+                if (!visibility.canSee(card.board)) {
+                    continue;
+                }
                 boards.add(card.board);
                 if (filter == null || filter.equals(card.board)) {
                     cards.add(CardDto.of(card, today, zone, CardRules.unread(card, owner, readAt.get(card.id)),

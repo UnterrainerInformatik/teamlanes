@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -84,7 +85,8 @@ class AdminMenu(val onOpenSeasonDates: () -> Unit, val onOpenTestMail: () -> Uni
  * the free space between texts and controls, where the seasonal decoration draws. [onOpenPage] opens the help
  * overview in a new tab. While [unreadCount] is above 0 an icon with the count stands at the right end; [onOpenUnread]
  * opens the first unread card. [myCards] is the first entry of the user menu; without [showNewCard] (the personal
- * board) `+ Karte` is left out.
+ * board) `+ Karte` is left out. A protected board ([boardRole]) shows a lock and its role after the name; with
+ * [onOpenAccess] the user menu offers `Zugriff …`.
  */
 @Composable
 fun Header(
@@ -113,6 +115,8 @@ fun Header(
     freeSpace: Modifier = Modifier,
     myCards: MyCardsEntry? = null,
     showNewCard: Boolean = true,
+    boardRole: String? = null,
+    onOpenAccess: (() -> Unit)? = null,
 ) {
     val colors = LocalBoardColors.current
     val toBoardListLabel = "${strings.toBoardList}: ${boardName.orEmpty()}"
@@ -137,6 +141,14 @@ fun Header(
                     .padding(horizontal = 12.dp, vertical = 2.dp)
             },
         )
+        boardRole?.let {
+            RoleMark(
+                it,
+                Modifier.widthIn(max = if (compact) 96.dp else 200.dp),
+                iconSize = if (compact) 16.dp else 20.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (overdueCount > 0) {
             Surface(shape = RoundedCornerShape(50), color = colors.overdue) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +202,7 @@ fun Header(
                 name.takeUnless { compact }, themeMode, onSelectTheme, onSignOut, onOpenPage,
                 decorationOn, onSelectDecoration, kiosk = false, onSetKiosk = onSetKiosk,
                 openMode = openMode, notifications = notifications, admin = admin, myCards = myCards,
-                onOpenDone = onOpenDone,
+                onOpenDone = onOpenDone, onOpenAccess = onOpenAccess,
             )
             if (unreadCount > 0) UnreadButton(unreadCount, onOpenUnread)
         }
@@ -247,6 +259,7 @@ private fun UserMenu(
     admin: AdminMenu? = null,
     myCards: MyCardsEntry? = null,
     onOpenDone: (() -> Unit)? = null,
+    onOpenAccess: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     fun choose(action: () -> Unit) {
@@ -278,7 +291,14 @@ private fun UserMenu(
                     leadingIcon = { Spacer(Modifier.size(24.dp)) },
                 )
             }
-            if (myCards != null || onOpenDone != null) HorizontalDivider()
+            if (onOpenAccess != null) {
+                DropdownMenuItem(
+                    text = { Text(strings.boardAccess) },
+                    onClick = { choose(onOpenAccess) },
+                    leadingIcon = { Icon(Icons.Lock, contentDescription = null) },
+                )
+            }
+            if (myCards != null || onOpenDone != null || onOpenAccess != null) HorizontalDivider()
             if (openMode != null) {
                 DropdownMenuItem(
                     text = { Text(strings.choosePerson) },

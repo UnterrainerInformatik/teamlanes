@@ -14,6 +14,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import at.elitezettl.kanban.board.BoardAccess;
 import at.elitezettl.kanban.board.BoardService;
 import at.elitezettl.kanban.board.BoardSummaryDto;
 import at.elitezettl.kanban.card.CardService;
@@ -103,11 +104,15 @@ public class KanbanTools {
     @Inject
     PersonalBoardService personalBoard;
 
+    @Inject
+    BoardAccess boardAccess;
+
     @Tool(name = "list_lanes", description = "Lists the lanes of the board: lane Offen (unassigned) first, then one "
             + "lane per active person with username, displayName, firstName, lastName, email and openCardCount. Also "
-            + "returns today (YYYY-MM-DD), weekday and timeZone of the board, and boards: every board, also boards "
-            + "without open cards, with name, openCardCount, myOpenCardCount (the caller's open cards on it) and "
-            + "deletable. Call it before creating or assigning a "
+            + "returns today (YYYY-MM-DD), weekday and timeZone of the board, and boards: every board the user may "
+            + "see, also boards without open cards, with name, openCardCount, myOpenCardCount (the caller's open cards "
+            + "on it), deletable and role (the role that protects it, null for a public board). Call it before "
+            + "creating or assigning a "
             + "card and map the name the user said to an exact username yourself; ask the user when unsure.")
     public ToolResponse listLanes() {
         return call(() -> {
@@ -255,6 +260,21 @@ public class KanbanTools {
             peopleService.remove(username == null ? null : username.trim());
             return Map.of("removed", username);
         });
+    }
+
+    @Tool(name = "set_board_access", description = "Protects a board with a role, so that only people who hold the "
+            + "role see it and its cards, or makes it public again. The role is a client role of cms-kanban that an "
+            + "administrator created in Keycloak and gave to people or groups there; the user's roles are not "
+            + "listed by any tool, so take the role name the user says. Only a board without any card can be "
+            + "protected (a new board), and only with a role the user holds; the role of a protected board can be "
+            + "changed or removed only by a holder of it. Returns board, role and members (the people who hold the "
+            + "role; cards of the board can be assigned only to them).")
+    public ToolResponse setBoardAccess(
+            @ToolArg(description = BOARD) String board,
+            @ToolArg(description = "Name of the role, such as accounting; an empty string makes the board public.")
+            String role) {
+        return call(() -> boardAccess.set(board == null ? null : board.trim(), blankToNull(role == null ? null
+                : role.trim())));
     }
 
     @Tool(name = "list_seasons", description = "Lists the festive looks (seasons) of the board: current is today's "

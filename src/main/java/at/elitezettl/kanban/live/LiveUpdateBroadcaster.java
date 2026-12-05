@@ -2,6 +2,7 @@ package at.elitezettl.kanban.live;
 
 import java.time.Clock;
 import java.util.HashMap;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +17,7 @@ import org.jboss.logging.Logger;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import at.elitezettl.kanban.board.BoardAccess;
 import at.elitezettl.kanban.board.BoardService;
 import at.elitezettl.kanban.card.ReadMarked;
 import at.elitezettl.kanban.personal.PersonalBoardService;
@@ -37,6 +39,8 @@ import jakarta.ws.rs.sse.SseEventSink;
  * reaches every stream, because the card is visible on other boards too. A read mark ({@link ReadMarked}) sends a
  * fresh view to that user's streams only. Personal board streams are held alongside: they get the user's personal
  * board after every card change and after a change of that user's personal board ({@link PersonalBoardChanged}).
+ * Every view applies the board access of the client roles its stream was opened with (fixed for the stream's life,
+ * which ends with the token).
  * <p>
  * All sending happens on one thread, so the snapshot sent on connect, the coalesced snapshots and the keepalives
  * reach each stream in the order they were produced, and the last snapshot after a burst always shows the latest
@@ -51,9 +55,14 @@ public class LiveUpdateBroadcaster {
 
     /**
      * What a snapshot depends on; streams with the same view share one rendered snapshot per flush. A personal view
-     * has the board filter in {@code board} (or {@code null}).
+     * has the board filter in {@code board} (or {@code null}). {@code roles} are the client roles of the token the
+     * stream was opened with.
      */
-    private record View(String username, String board, boolean kiosk, boolean personal) {
+    private record View(String username, Set<String> roles, String board, boolean kiosk, boolean personal) {
+
+        View {
+            roles = Set.copyOf(roles);
+        }
     }
 
     private record Stream(SseEventSink sink, Sse sse, View view, long expiresAtEpochSecond) {
@@ -75,6 +84,9 @@ public class LiveUpdateBroadcaster {
 
     @Inject
     PersonalBoardService personalBoard;
+
+    @Inject
+    BoardAccess boardAccess;
 
     @Inject
     ObjectMapper mapper;
@@ -105,13 +117,14 @@ public class LiveUpdateBroadcaster {
      * Sends the current view of a board to a new stream and keeps it open until it fails or its token expires.
      *
      * @param username             the user the stream was opened by (main account); its views are computed for them
-     * @param board                a valid board name
+     * @param roles                the client roles of the token the stream was opened with
+     * @param board                a valid board name the user may see
      * @param kiosk                the wall screen's view, without the user's own lane
      * @param expiresAtEpochSecond expiry of the token the stream was opened with; 0 when unknown
      */
-    public void register(SseEventSink sink, Sse sse, String username, String board, boolean kiosk,
-            long expiresAtEpochSecond) {
-        register(sink, sse, new View(username, board, kiosk, false), expiresAtEpochSecond);
+    public void register(SseEventSink sink, Sse sse, String username, Collection<String> roles, String board,
+            boolean kiosk, long expiresAtEpochSecond) {
+        register(sink, sse, new View(username, Set.copyOf(roles), board, kiosk, false), expiresAtEpochSecond);
     }
 
     /**
@@ -119,10 +132,12 @@ public class LiveUpdateBroadcaster {
      * creates the owner's lanes first, if needed.
      *
      * @param owner main-account user name of the person, never {@code null}
+     * @param roles the client roles of the token the stream was opened with
      * @param board a valid board name to limit the cards to, or {@code null}
      */
-    public void registerPersonal(SseEventSink sink, Sse sse, String owner, String board, long expiresAtEpochSecond) {
-        register(sink, sse, new View(owner, board, false, true), expiresAtEpochSecond);
+    public void registerPersonal(SseEventSink sink, Sse sse, String owner, Collection<String> roles, String board,
+            long expiresAtEpochSecond) {
+        register(sink, sse, new View(owner, Set.copyOf(roles), board, false, true), expiresAtEpochSecond);
     }
 
     private void register(SseEventSink sink, Sse sse, View view, long expiresAtEpochSecond) {
@@ -217,8 +232,9 @@ public class LiveUpdateBroadcaster {
     private String snapshotJson(View view) {
         try {
             return mapper.writeValueAsString(view.personal()
-                    ? personalBoard.streamSnapshot(view.username(), view.board())
-                    : board.snapshot(view.username(), view.board(), view.kiosk()));
+                    ? personalBoard.streamSnapshot(view.username(), view.board(), boardAccess.forRoles(view.roles()))
+                    : board.snapshot(view.username(), view.board(), view.kiosk(),
+                            boardAccess.forRoles(view.roles())));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

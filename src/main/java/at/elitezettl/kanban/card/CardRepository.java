@@ -57,6 +57,10 @@ public class CardRepository implements PanacheRepository<CardEntity> {
             where.append(" and c.board = :board");
             parameters.put("board", filter.board());
         }
+        if (!filter.hidden().isEmpty()) {
+            where.append(" and c.board not in :hidden");
+            parameters.put("hidden", filter.hidden());
+        }
         if (filter.createdBy() != null) {
             where.append(" and c.createdBy = :createdBy");
             parameters.put("createdBy", filter.createdBy());

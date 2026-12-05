@@ -27,6 +27,8 @@ The machine-readable description is the OpenAPI document at `/q/openapi` (no tok
 | `GET /api/boards` | | `200` board list | Every stored board, also empty ones, see [boards](#boards) |
 | `PUT /api/boards/{name}` | | `201` / `200` board, `400` | Create a board before its first card, see [boards](#boards) |
 | `DELETE /api/boards/{name}` | | `204`, `400`, `404`, `409` | Delete a board without open cards, see [boards](#boards) |
+| `GET /api/boards/{name}/access` | | `200` access, `400`, `404` | The role that protects the board and its holders, see [protected boards](#protected-boards) |
+| `PUT /api/boards/{name}/access` | `{"role"}` | `200` access, `400`, `404`, `409` | Protect a board without cards with a role, change or remove it, see [protected boards](#protected-boards) |
 | `GET /api/lanes` | | `200` lane list | All lanes, for name mapping and person pickers |
 | `POST /api/lanes/sync` | | `200` lane list, `409`, `503` | Read the realm's users now; `409` in open mode |
 | `POST /api/people` | person | `201` lane + `Location`, `400`, `409` | Add a person (open mode), see [people in open mode](#people-in-open-mode) |
@@ -48,7 +50,7 @@ The machine-readable description is the OpenAPI document at `/q/openapi` (no tok
 | `PATCH /api/me/lanes/{id}?board=` | lane name and/or position | `200` personal board, `400`, `404`, `409` | Rename or move a personal lane |
 | `DELETE /api/me/lanes/{id}?board=` | | `200` personal board, `404`, `409` | Delete a personal lane; its cards go to the end of the first remaining lane |
 | `POST /api/me/cards/{id}/place?board=` | place | `200` personal board, `400`, `404`, `409` | Move a card within the personal board; the team board stays as it is |
-| `GET /api/me` | | `200` identity | Who the caller is (the main account for a secondary sign-in; open mode: the chosen person, or all `null`) and whether they are an administrator (`admin`) |
+| `GET /api/me` | | `200` identity | Who the caller is (the main account for a secondary sign-in; open mode: the chosen person, or all `null`), whether they are an administrator (`admin`), and their client roles (`boardRoles`) |
 | `GET /api/me/notifications` | | `200` notification setting | The caller's e-mail notification switch, see [e-mail notifications](#e-mail-notifications) |
 | `PUT /api/me/notifications` | notification setting | `200` notification setting, `400`, `409` | Switch the caller's e-mail notifications on or off |
 | `GET /api/access` | | `200` access | The mode (`keycloak` / `open`), in Keycloak mode where to sign in, and the installation's `defaultLanguage`; no token in either mode |
@@ -205,8 +207,8 @@ open cards with `unread` true for the caller.
 ## Boards
 
 Every card belongs to exactly one board, a short name such as `cms`, `elite` or `elektrik`, kept on the card (column
-`card.board`). There is no membership and no access control per board: every signed-in user sees every card. A board
-gives focus, not separation.
+`card.board`). There is no membership per board, and a board is open to every signed-in user unless it is
+[protected by a role](#protected-boards): a board gives focus, not separation, unless it is protected.
 
 The server keeps the list of boards in table `board` (`name`, `created_at`, `created_by`; entity `BoardEntity`). A
 board is stored when its first card is created (`POST /api/cards` or the MCP tool `create_card`) or with
@@ -228,8 +230,9 @@ stateDiagram-v2
   (server) and `Routing.kt` (client).
 - **Board of a card:** set on create (`board` in `POST /api/cards`, default `cms`), never changed afterwards; `PATCH`
   and `move` ignore a `board` value for the card. Cards from before boards exist belong to `cms`.
-- **`GET /api/boards`** lists every stored board, also those without open cards,
-  `[{"name": "cms", "openCardCount": 12, "myOpenCardCount": 2, "deletable": false}, …]`, ordered by name.
+- **`GET /api/boards`** lists every stored board the caller may see, also those without open cards,
+  `[{"name": "cms", "openCardCount": 12, "myOpenCardCount": 2, "deletable": false, "role": null}, …]`, ordered by
+  name. `role` is the role that protects the board (`null`: public).
   `myOpenCardCount` counts the board's open cards in the caller's lane (a secondary account counts as its main account;
   0 for a caller without a person). `deletable` is `true` when the board has no open cards and is not `cms`. The MCP
   tool `list_lanes` returns the same list as `boards`.
@@ -243,6 +246,52 @@ stateDiagram-v2
 - **Take-over at startup** (`BoardTakeover`): `cms` and every board with open cards are stored if missing, creator
   `system`. Boards whose cards were all done before this table existed are not brought back.
 - **`GET /api/cards?board=elektrik`** returns the open cards of that board only; combinable with `assignee`.
+
+### Protected boards
+
+A board can be protected by one client role of `cms-kanban` (see
+[authentication.md](authentication.md#protected-boards-client-roles-per-board) for the Keycloak side). The caller holds a
+role when the access token lists it in `resource_access.cms-kanban.roles`; `GET /api/me` shows them as `boardRoles`.
+The role is kept in table `board_access` (`board`, `role`, audit fields; entity `BoardAccessEntity`); a board without
+a row is public.
+
+- **`GET /api/boards/{name}/access`** answers `{"board": "accounting", "role": "accounting", "members": [...]}`:
+  `members` are the user names (main accounts) of the people who hold the role, read from Keycloak. A public board has
+  `role` `null` and no members. A protected board answers only holders of its role; everybody else gets `404`.
+- **`PUT /api/boards/{name}/access`** with `{"role": "accounting"}` protects the board, `{"role": null}` makes it
+  public again; the answer is the same as for `GET`. Rules:
+  - a public board can be protected only while it has no cards at all, open or done (`409` naming `board`); a board
+    that is not stored yet is stored;
+  - the caller must hold the new role (`400` naming `role`, also for a name that breaks the rules);
+  - the role of a protected board is changed or removed only by a holder of it (`404` for everybody else);
+  - `409` in open mode.
+  A change sends a new snapshot to the open streams.
+- **Invisible without the role:** `GET /api/board`, its stream, `GET /api/cards?board=`, `POST /api/cards`,
+  `PUT`/`DELETE /api/boards/{name}` and every endpoint with the id of one of its cards (open or done) answer `404`;
+  `GET /api/boards`, `GET /api/cards`, the done-cards search, the cards of other boards in person lanes,
+  `openCardCount` and `quickPickRank` in `GET /api/lanes`, every count of a snapshot, the personal board and every MCP
+  tool leave its cards out. Each event stream applies the roles of the token it was opened with. Board names are not
+  secret: a `404` on create tells that the name is taken.
+- **Wall screens:** with `kiosk=1` the cards of a protected board appear only when the requested board is that board,
+  so a wall screen of `cms` never shows accounting cards in person lanes, even when its account holds the role.
+- **Assignees:** a card of a protected board goes only to a holder of its role, on create, patch and move (`400`
+  naming `assignee`). Cards assigned before a person lost the role stay assigned and hidden from that person until a
+  holder reassigns them. E-mail notifications about the card go only to holders.
+- **Delete:** a holder may delete a protected board like any other; the `board_access` row stays, so its done cards
+  stay hidden from others and the board is protected again when it is stored again. To remove the protection for
+  good, make the board public first.
+- Every snapshot carries `role`, so clients can mark a protected board.
+
+```mermaid
+flowchart TD
+    R[Request naming board B or a card of B] --> P{B protected?}
+    P -- no --> OK[answer as usual]
+    P -- yes --> H{token lists the role of B?}
+    H -- yes --> K{kiosk view of another board?}
+    K -- no --> OK
+    K -- yes --> HIDE[leave B's cards out]
+    H -- no --> NF[404 / leave B's cards out]
+```
 
 ### The view of a board
 

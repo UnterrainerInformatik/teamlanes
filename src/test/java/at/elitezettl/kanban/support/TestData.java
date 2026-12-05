@@ -1,6 +1,8 @@
 package at.elitezettl.kanban.support;
 
 import at.elitezettl.kanban.access.Access;
+import at.elitezettl.kanban.board.BoardAccessRepository;
+import at.elitezettl.kanban.board.BoardMembers;
 import at.elitezettl.kanban.board.BoardName;
 import at.elitezettl.kanban.board.BoardRepository;
 import at.elitezettl.kanban.card.CardRepository;
@@ -17,7 +19,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 /**
- * Puts the database back to three lanes, no cards, only the default board, no personal lanes, no extra season dates, no notification switches
+ * Puts the database back to three lanes, no cards, only the default board, no protected boards (and no role holders), no personal lanes, no extra season dates, no notification switches
  * and no pending notifications, with a working mail transport and an empty mock mailbox: synced from the fake realm in Keycloak
  * mode, added as people of the app ({@link #GEORG}, {@link #SINA}, {@link #ANNA}) in open mode.
  */
@@ -40,6 +42,12 @@ public class TestData {
 
     @Inject
     BoardRepository boards;
+
+    @Inject
+    BoardAccessRepository boardAccess;
+
+    @Inject
+    BoardMembers boardMembers;
 
     @Inject
     LaneRepository lanes;
@@ -75,6 +83,7 @@ public class TestData {
         clock.reset();
         mailTransport.reset();
         clear();
+        boardMembers.clear();
         keycloak.reset();
         mergeDomains.reset();
         if (access.isOpen()) {
@@ -90,6 +99,7 @@ public class TestData {
     void clear() {
         cards.deleteAll();
         boards.deleteAll();
+        boardAccess.deleteAll();
         boards.ensure(BoardName.DEFAULT, BoardRepository.SYSTEM);
         personalLanes.deleteAll();
         seasonDates.deleteAll();

@@ -45,7 +45,8 @@ public class PersonalBoardResource {
             + "the first supported language of Accept-Language (en, de, fr, it, es, uk; else the installation's default "
             + "language). boards lists every "
             + "board with open cards of the caller; with board only that board's cards are returned, the lanes stay "
-            + "complete. An invalid board name is 400 naming board." + NO_PERSON)
+            + "complete. Cards of protected boards the caller does not hold the role of are left out, also when "
+            + "they are assigned to the caller. An invalid board name is 400 naming board." + NO_PERSON)
     public PersonalBoardDto board(@HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String language,
             @Parameter(description = "Board name to limit the cards to; absent for all boards.") @QueryParam("board") String board) {
         return personal.snapshot(user.username(), language, board);
@@ -67,6 +68,6 @@ public class PersonalBoardResource {
         personal.snapshot(user.username(), language, filter);
         response.putHeader("Cache-Control", "no-cache");
         response.putHeader("X-Accel-Buffering", "no");
-        broadcaster.registerPersonal(sink, sse, user.username(), filter, user.tokenExpiresAt());
+        broadcaster.registerPersonal(sink, sse, user.username(), user.clientRoles(), filter, user.tokenExpiresAt());
     }
 }

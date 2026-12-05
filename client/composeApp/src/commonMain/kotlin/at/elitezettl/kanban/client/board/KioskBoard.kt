@@ -74,6 +74,7 @@ fun KioskBoardScreen(
             SeasonalHeader(decoration) {
             Header(
                 boardName = view?.board,
+                boardRole = board?.role,
                 overdueCount = board?.overdueCardCount ?: 0,
                 unreadCount = 0,
                 outdatedSince = board?.generatedAt?.let { localTime(it, strings.dates) },

@@ -35,6 +35,11 @@ public final class Tokens {
         return claims.expiresIn(Duration.ofMinutes(5)).sign();
     }
 
+    /** A token of {@code username} with the client roles {@code roles} of cms-kanban. */
+    public static String withBoardRoles(String username, String name, String... roles) {
+        return withResourceAccess(username, name, Map.of(AUDIENCE, Map.of("roles", List.of(roles))));
+    }
+
     /** A token of {@code username} with the realm roles {@code realmRoles} and no client roles. */
     public static String withRealmRoles(String username, String name, List<String> realmRoles) {
         return claims(username, name).claim("realm_access", Map.of("roles", realmRoles))

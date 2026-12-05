@@ -187,7 +187,15 @@ A board is a name on the card (see [rest-api.md](rest-api.md#boards)); the addre
   end of its entry (tooltip and screen reader name `Board löschen`): a click calls `DELETE /api/boards/{name}` at once,
   without a confirmation and without opening the board, and reloads the list; a refusal (`409`, someone created a card
   on it meanwhile) shows the notice `Das Board hat inzwischen offene Karten und bleibt.` and reloads too. An empty
-  list (only when loading failed, since `cms` always exists) says how to open a board.
+  list (only when loading failed, since `cms` always exists) says how to open a board. A protected board (`role` of
+  `GET /api/boards`) shows a lock and its role before the counts (`RoleMark`; screen readers hear
+  `Nur für Rolle accounting`).
+- **`Neues Board …`** (only when `boardRoles` of `GET /api/me` is not empty) stands next to `Öffnen` and opens
+  `NewBoardDialog` (`board/BoardAccessDialogs.kt`): `Name` (lowercased while typing) and `Nur für Rolle` with `Alle`
+  and every role of `boardRoles`. `Anlegen` calls `PUT /api/boards/{name}/access` for a role (which also stores the
+  board) or `PUT /api/boards/{name}` for `Alle`, then opens the board. A refusal stays in the dialog in the interface
+  language: `Nur ein Board ohne Karten kann geschützt werden.` (`409`), `Diese Rolle hast du nicht.` (`400` naming
+  `role`), an invalid name (`400` naming `board`), or no access (`404`).
   The entries (fixed height) stand in columns of equal width, filled top to bottom, then left to right, in name order:
   one column (560 dp wide, like the field above) while all fit into the height below the field, otherwise as many
   columns of about 280 dp as needed, each holding as many entries as fit the height; when the width allows fewer
@@ -209,7 +217,8 @@ flowchart LR
 - **Navigation** stays inside the page (`history.pushState`); back and forward re-read the address. Switching boards
   closes the event stream of the old board and opens one for the new board (`BoardStore` holds one board at a time;
   snapshot and stream carry `board`, and `kiosk=1` in kiosk mode).
-- **Header:** the board name instead of `Kanban`; outside the kiosk a click on it opens `/`. `n überfällig` and the
+- **Header:** the board name instead of `Kanban`; outside the kiosk a click on it opens `/`. A protected board
+  (`role` of the snapshot) shows the lock and its role after the name, also at the wall. `n überfällig` and the
   unread icon use the snapshot's counts, which with `focus` count this board's cards only.
 - **New cards** go to the open board (`board` in `POST /api/cards`). The card dialog of a foreign card shows its board
   as a read-only line `Board`; there is no field to change it.
@@ -325,6 +334,7 @@ Kiosk mode keeps only the person icon (see below).
 ```
   ▥ Meine Karten            (on /me: ← Zurück zum Board)
     Erledigte Karten
+  🔒 Zugriff …              (see below)
 ──────────────
   Ich bin …                 (open mode only)
   Personen verwalten …      (open mode only)
@@ -378,6 +388,14 @@ Verwaltung                  (section title, disabled; administrators only)
   keeps the height of a menu item). `Kiosk-Modus` sets `kiosk=1` in the address and keeps the other parameters
   (`Router.setKiosk`, nothing stored). `Saison-Deko` turns the seasonal decoration on or off in this browser
   (`localStorage` key `kanban.seasonDecoration`, `off` or absent).
+- `Zugriff …` (`BoardAccessDialog`) appears on a board when it is protected (the caller then holds its role, else the
+  board would be `404`), or when it is public, has no open cards (`focus` false) and the caller has `boardRoles`; never
+  in kiosk or open mode (`canChangeAccess` in `BoardScreen.kt`). The dialog lists `Alle` and the caller's roles plus
+  the current one; `Speichern` calls `PUT /api/boards/{name}/access`, the header follows with the next snapshot. A
+  refusal (done cards on the board, role not held) stays in the dialog.
+- **Person picker on a protected board:** `BoardStore.loadPeople` keeps only `Offen` and the `members` of
+  `GET /api/boards/{name}/access` (`restrictToMembers`), so the picker and the quick picks of the card dialog offer
+  nobody the server would refuse.
 - `Verwaltung` appears only when `GET /api/me` answers `admin: true` (the client role `admin` of `cms-kanban`, see
   [authentication.md](authentication.md#administrators-the-client-role-admin); everyone in open mode), never in kiosk
   mode, on the boards and on `/me` (`AdminMenu` in `Header.kt`). The server checks the role on its own; the client

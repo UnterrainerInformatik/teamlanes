@@ -23,10 +23,12 @@ public class MeResource {
             + "not carry are null. Signed in with a secondary account of a person, user name, display name and "
             + "e-mail are those of the person's main account. admin is true when the token lists the client role "
             + "admin of cms-kanban (resource_access.cms-kanban.roles; realm roles do not count): only administrators "
-            + "may set season extra dates and send a test mail, everyone else gets 403. Open mode: the active person "
-            + "named by the header X-Kanban-Person with empty roles, or every field null (empty roles) for an "
-            + "anonymous caller; admin is always true.")
+            + "may set season extra dates and send a test mail, everyone else gets 403. boardRoles lists the caller's client "
+            + "roles of cms-kanban, sorted: the roles that can protect a board (see PUT /api/boards/{name}/access). "
+            + "Open mode: the active person "
+            + "named by the header X-Kanban-Person with empty roles and boardRoles, or every field null (empty roles) "
+            + "for an anonymous caller; admin is always true.")
     public MeDto me() {
-        return new MeDto(user.username(), user.name(), user.email(), user.roles(), user.isAdmin());
+        return new MeDto(user.username(), user.name(), user.email(), user.roles(), user.isAdmin(), user.clientRoles());
     }
 }

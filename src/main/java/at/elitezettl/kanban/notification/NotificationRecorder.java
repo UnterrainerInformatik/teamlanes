@@ -5,6 +5,8 @@ import java.time.temporal.ChronoUnit;
 
 import org.jboss.logging.Logger;
 
+import at.elitezettl.kanban.board.BoardAccessRepository;
+import at.elitezettl.kanban.board.BoardMembers;
 import at.elitezettl.kanban.card.CardNotice;
 import at.elitezettl.kanban.lane.LaneEntity;
 import at.elitezettl.kanban.lane.LaneRepository;
@@ -17,7 +19,7 @@ import jakarta.inject.Inject;
 /**
  * Turns committed card changes into pending notifications, one row per person and kind. Nobody is notified of their
  * own change, and only a person with an active lane, an e-mail address and the switch on is notified; nothing is
- * recorded when the installation sends no mail.
+ * recorded when the installation sends no mail. A card of a protected board is mailed only to holders of its role.
  */
 @ApplicationScoped
 public class NotificationRecorder {
@@ -37,6 +39,12 @@ public class NotificationRecorder {
     NotificationPendingRepository pending;
 
     @Inject
+    BoardAccessRepository boardAccess;
+
+    @Inject
+    BoardMembers boardMembers;
+
+    @Inject
     Clock clock;
 
     void onNotice(@Observes(during = TransactionPhase.AFTER_SUCCESS) CardNotice notice) {
@@ -51,8 +59,10 @@ public class NotificationRecorder {
     }
 
     private void record(CardNotice notice) {
+        String role = boardAccess.findByIdOptional(notice.board()).map(access -> access.role).orElse(null);
         for (CardNotice.Entry entry : notice.entries()) {
-            if (entry.recipient().equals(notice.actor()) || !wantsMail(entry.recipient())) {
+            if (entry.recipient().equals(notice.actor()) || !wantsMail(entry.recipient())
+                    || role != null && !boardMembers.holds(role, entry.recipient())) {
                 continue;
             }
             NotificationPendingEntity row = new NotificationPendingEntity();

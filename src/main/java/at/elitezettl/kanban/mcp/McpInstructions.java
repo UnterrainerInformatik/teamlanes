@@ -53,6 +53,9 @@ public class McpInstructions implements InitialResponseInfo {
             - list_lanes lists every board, also boards without open cards. Before you use a board it does not \
             list, confirm the name with the user: a new name starts a new, empty board. The board of a card cannot \
             be changed later.
+            - A board can be protected by a role: only people who hold the role see it. A board or card the user \
+            may not see is answered like one that does not exist (not listed, "not found"). Then do not guess \
+            another board; ask the user. set_board_access protects a new board without cards.
             - Use finish_card when work is done. delete_card is only for cards created by mistake.
             - Every person also has a personal board: their own lanes (such as Eingang, In Arbeit, Wartet) with \
             the open cards assigned to them. "My lanes" or a personal lane name such as "Wartet" refers to it: read \

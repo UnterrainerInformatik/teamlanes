@@ -11,6 +11,7 @@ import at.elitezettl.kanban.client.api.CreateCardRequest
 import at.elitezettl.kanban.client.api.EventLoop
 import at.elitezettl.kanban.client.api.KanbanApi
 import at.elitezettl.kanban.client.api.LaneDto
+import at.elitezettl.kanban.client.api.LaneKind
 import at.elitezettl.kanban.client.api.MeDto
 import at.elitezettl.kanban.client.api.NotificationSettingDto
 import at.elitezettl.kanban.client.api.MoveRequest
@@ -68,6 +69,14 @@ sealed interface SeasonSave {
 
     /** Shown as a [Notice] already. */
     data object Failed : SeasonSave
+}
+
+/** The outcome of creating a board or changing its access. */
+sealed interface AccessChange {
+    data object Done : AccessChange
+
+    /** The server refused; [message] is in the interface language, for the dialog. */
+    data class Refused(val message: String) : AccessChange
 }
 
 /** The outcome of `Senden` in the test-mail dialog. */
@@ -299,8 +308,37 @@ class BoardStore(
         TestMailResult.Refused(testMailRefusal(e, texts()))
     }
 
+    /**
+     * Loads `Offen` and the people; on a protected board only the holders of its role are kept (see
+     * [restrictToMembers]), so the picker and the quick picks offer nobody the server would refuse.
+     */
     suspend fun loadPeople() {
-        attempt(Conflicts.NONE) { _people.value = api.lanes() }
+        attempt(Conflicts.NONE) {
+            val lanes = api.lanes()
+            val current = _board.value
+            val role = current?.role
+            _people.value = if (role == null) lanes else restrictToMembers(lanes, api.boardAccess(current.board).members)
+        }
+    }
+
+    /**
+     * `Anlegen` of `Neues Board …`: protects the board [name] with [role] (which also stores it) or, for `null`, only
+     * stores it. A refusal comes back in the interface language.
+     */
+    suspend fun createBoard(name: String, role: String?): AccessChange = accessChange {
+        if (role == null) api.createBoard(name) else api.setBoardAccess(name, role)
+    }
+
+    /** `Zugriff …`: protects the board [name] with [role], or makes it public with `null`. */
+    suspend fun setAccess(name: String, role: String?): AccessChange = accessChange { api.setBoardAccess(name, role) }
+
+    private suspend fun accessChange(command: suspend () -> Unit): AccessChange = try {
+        command()
+        AccessChange.Done
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiException) {
+        AccessChange.Refused(accessRefusal(e, texts()))
     }
 
     /**
@@ -425,6 +463,21 @@ class BoardStore(
         texts(),
         conflict = if (conflicts == Conflicts.OPEN) texts().noticeAlreadyOpen else texts().noticeAlreadyDone,
     )
+}
+
+/** `Offen` and the people among [people] whose user names are in [members]: the holders of a protected board's role. */
+internal fun restrictToMembers(people: List<LaneDto>, members: List<String>): List<LaneDto> {
+    val holders = members.toSet()
+    return people.filter { it.kind == LaneKind.OPEN || it.username in holders }
+}
+
+/** Why a board could not be created or its access changed, in the language of [texts]. */
+internal fun accessRefusal(e: ApiException, texts: Strings): String = when {
+    e is ApiException.Conflict -> texts.accessHasCards
+    e is ApiException.Invalid && "role" in e.fields -> texts.accessRoleNotHeld
+    e is ApiException.Invalid -> texts.accessInvalidName
+    e is ApiException.NotFound -> texts.accessNotFound
+    else -> failureText(e, texts, conflict = texts.accessHasCards)
 }
 
 /** Why the test mail was not sent, in the language of [texts]. */
