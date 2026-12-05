@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Connect the Gemini CLI to the Kanban board</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/help/help.css">
+    <script src="/language.js"></script>
+    <script src="/help/help.js" defer></script>
+</head>
+<body>
+<div class="lang" lang="en">
+<nav>
+    <a href="/">← To the board</a>
+    <a href="/help/">All guides</a>
+</nav>
+<main>
+    <h1>Connect the Gemini CLI to the Kanban board</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Without sign-in:</strong> This board runs without sign-in (open mode). Leave out the client ID
+            and skip the step “Sign in”: the tool connects straight to the server address. Cards the tool creates then
+            carry no name.
+        </p>
+    </div>
+    <p class="checked">Last checked on 04.12.2026. Menus may change slightly with new versions.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Shortcut:</strong> Give your AI tool this sentence. It then sets itself up or tells you what you
+            still have to click. You still sign in yourself.
+        </p>
+        <pre data-copy>Read kanban.elite-zettl.at/ai and connect to the Kanban</pre>
+    </div>
+
+    <section>
+        <h2>What you need</h2>
+        <ul>
+            <li>
+                The Gemini CLI, signed in with your Google account. Whether it is installed, the terminal shows with:
+                <pre data-copy>gemini --version</pre>
+                If it is missing, see
+                <a href="https://github.com/google-gemini/gemini-cli">Google's installation guide</a>.
+            </li>
+            <li>Your company account at Microsoft and a browser on the same computer.</li>
+            <li>This guide is for the Gemini CLI in the terminal. The Gemini app (gemini.google.com) cannot add a server of its own.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Add the server</h2>
+        <ol>
+            <li>
+                Open your settings file <code data-copy>~/.gemini/settings.json</code> in an editor (create it if it
+                does not exist; on Windows it is <code>%USERPROFILE%\.gemini\settings.json</code>).
+            </li>
+            <li>
+                Add this entry. If the file already has <code>mcpServers</code>, add only the part
+                <code>"kanban": { … }</code> inside it:
+                <pre data-copy>{
+  "mcpServers": {
+    "kanban": {
+      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "oauth": {
+        "enabled": true,
+        "clientId": "cms-kanban",
+        "redirectUri": "http://localhost:33418/oauth/callback"
+      }
+    }
+  }
+}</pre>
+            </li>
+            <li>
+                The entry holds the server address <code>https://kanban.elite-zettl.at/mcp</code>, the client ID
+                <code>cms-kanban</code> and the sign-in return address on port <code>33418</code>. No client secret
+                is needed. It applies to all your projects.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Sign in</h2>
+        <ol>
+            <li>Start the Gemini CLI with <code data-copy>gemini</code>.</li>
+            <li>Type <code data-copy>/mcp auth kanban</code> and press Enter.</li>
+            <li>
+                The browser opens the Microsoft sign-in. Sign in with your company account. Afterwards the browser
+                shows that you can close the window.
+            </li>
+            <li>Back in the Gemini CLI, <code data-copy>/mcp</code> lists <strong>kanban</strong> as connected with its tools.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Set your default board</h2>
+        <p>
+            Every new card belongs to a board, for example <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> or your own. Which board your cards go to when you name none is remembered by
+            the Gemini CLI, not by the server.
+        </p>
+        <div class="board-field">
+            <label for="board-en">Default board</label>
+            <input id="board-en" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Give the Gemini CLI this sentence:</p>
+        <pre data-copy data-board="Remember: my default board in the Kanban is ">Remember: my default board in the Kanban is cms.</pre>
+        <p>
+            The Gemini CLI keeps it in your personal <code>~/.gemini/GEMINI.md</code>. You can also store it
+            yourself with <code>/memory add</code> followed by the sentence.
+        </p>
+        <p>
+            The same sentence with another board changes it later. In the chat you can still name another board at
+            any time. If the Gemini CLI does not know your default board, it asks.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Try it</h2>
+        <p>Give the Gemini CLI, for example:</p>
+        <pre data-copy>What is in the lane Offen?</pre>
+        <p>Or create a test card and delete it right away:</p>
+        <pre data-copy>Create a card “Test from Gemini” for me and delete it again afterwards.</pre>
+        <p>
+            The first time, the Gemini CLI asks whether it may use the Kanban tools. The card appears on the board at
+            once, with you as its creator.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Disconnect again</h2>
+        <ul>
+            <li>
+                Remove the server completely:
+                <pre data-copy>gemini mcp remove --scope user kanban</pre>
+                The stored sign-in is in <code>~/.gemini/mcp-oauth-tokens.json</code>.
+            </li>
+            <li>
+                Revoke the access everywhere: in the
+                <a href="https://auth.elite-zettl.at/realms/elite/account">account console</a> under
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                This also signs out your board windows and wall screens.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Questions? Contact IT.</footer>
+</div>
+
+<div class="lang" lang="de" hidden>
+<nav>
+    <a href="/">← Zum Board</a>
+    <a href="/help/">Alle Anleitungen</a>
+</nav>
+<main>
+    <h1>Die Gemini CLI mit dem Kanban-Board verbinden</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Ohne Anmeldung:</strong> Dieses Board läuft ohne Anmeldung (offener Modus). Lass die Client ID
+            weg und überspring den Schritt „Anmelden“: das Tool verbindet sich direkt mit der Server-Adresse. Karten,
+            die das Tool anlegt, tragen dann keinen Namen.
+        </p>
+    </div>
+    <p class="checked">Zuletzt geprüft am 04.12.2026. Menüs können sich mit neuen Versionen leicht ändern.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Abkürzung:</strong> Schreib deinem KI-Tool diesen Satz. Es richtet sich dann selbst ein oder
+            sagt dir, was du noch klicken musst. Anmelden musst du dich trotzdem selbst.
+        </p>
+        <pre data-copy>Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Was du brauchst</h2>
+        <ul>
+            <li>
+                Die Gemini CLI, angemeldet mit deinem Google-Konto. Ob sie installiert ist, zeigt im Terminal:
+                <pre data-copy>gemini --version</pre>
+                Fehlt sie, hilft die
+                <a href="https://github.com/google-gemini/gemini-cli">Installationsanleitung von Google</a>.
+            </li>
+            <li>Dein Firmenkonto bei Microsoft und einen Browser auf demselben Rechner.</li>
+            <li>Diese Anleitung gilt für die Gemini CLI im Terminal. Die Gemini-App (gemini.google.com) kann keinen eigenen Server hinzufügen.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Server hinzufügen</h2>
+        <ol>
+            <li>
+                Öffne deine Einstellungsdatei <code data-copy>~/.gemini/settings.json</code> in einem Editor (leg sie
+                an, wenn es sie noch nicht gibt; unter Windows ist es <code>%USERPROFILE%\.gemini\settings.json</code>).
+            </li>
+            <li>
+                Füge diesen Eintrag ein. Hat die Datei schon <code>mcpServers</code>, füge nur den Teil
+                <code>"kanban": { … }</code> darin ein:
+                <pre data-copy>{
+  "mcpServers": {
+    "kanban": {
+      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "oauth": {
+        "enabled": true,
+        "clientId": "cms-kanban",
+        "redirectUri": "http://localhost:33418/oauth/callback"
+      }
+    }
+  }
+}</pre>
+            </li>
+            <li>
+                Der Eintrag enthält die Serveradresse <code>https://kanban.elite-zettl.at/mcp</code>, die Client-ID
+                <code>cms-kanban</code> und die Rücksprungadresse der Anmeldung auf Port <code>33418</code>. Ein
+                Client-Secret wird nicht gebraucht. Er gilt für alle deine Projekte.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Anmelden</h2>
+        <ol>
+            <li>Starte die Gemini CLI mit <code data-copy>gemini</code>.</li>
+            <li>Tippe <code data-copy>/mcp auth kanban</code> und drücke Enter.</li>
+            <li>
+                Der Browser öffnet die Anmeldung bei Microsoft. Melde dich mit deinem Firmenkonto an. Danach zeigt
+                der Browser, dass du das Fenster schließen kannst.
+            </li>
+            <li>Zurück in der Gemini CLI zeigt <code data-copy>/mcp</code> den Server <strong>kanban</strong> als verbunden mit seinen Werkzeugen.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Standard-Board festlegen</h2>
+        <p>
+            Jede neue Karte gehört zu einem Board, zum Beispiel <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> oder dein eigenes. Auf welchem Board deine Karten landen, wenn du keins nennst, merkt
+            sich die Gemini CLI, nicht der Server.
+        </p>
+        <div class="board-field">
+            <label for="board-de">Standard-Board</label>
+            <input id="board-de" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Schreib der Gemini CLI diesen Satz:</p>
+        <pre data-copy data-board="Merk dir: Mein Standard-Board im Kanban ist ">Merk dir: Mein Standard-Board im Kanban ist cms.</pre>
+        <p>
+            Die Gemini CLI trägt ihn in deine persönliche <code>~/.gemini/GEMINI.md</code> ein. Du kannst ihn auch
+            selbst mit <code>/memory add</code> und dem Satz dahinter speichern.
+        </p>
+        <p>
+            Mit demselben Satz und einem anderen Board änderst du es später. Im Chat kannst du trotzdem jederzeit ein
+            anderes Board nennen. Kennt die Gemini CLI dein Standard-Board nicht, fragt sie nach.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Ausprobieren</h2>
+        <p>Schreib der Gemini CLI zum Beispiel:</p>
+        <pre data-copy>Was liegt in der Lane Offen?</pre>
+        <p>Oder lege eine Probekarte an und lösche sie gleich wieder:</p>
+        <pre data-copy>Leg mir eine Karte „Test aus Gemini“ an und lösche sie danach wieder.</pre>
+        <p>
+            Die Gemini CLI fragt beim ersten Mal, ob sie die Kanban-Werkzeuge verwenden darf. Die Karte erscheint sofort
+            auf dem Board, mit dir als Ersteller.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Wieder trennen</h2>
+        <ul>
+            <li>
+                Den Server ganz entfernen:
+                <pre data-copy>gemini mcp remove --scope user kanban</pre>
+                Die gespeicherte Anmeldung liegt in <code>~/.gemini/mcp-oauth-tokens.json</code>.
+            </li>
+            <li>
+                Den Zugang überall widerrufen: im
+                <a href="https://auth.elite-zettl.at/realms/elite/account">Kontoportal</a> unter
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Das meldet auch deine Board-Fenster und Wandbildschirme ab.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Fragen? Melde dich bei der IT.</footer>
+</div>
+
+<div class="lang" lang="fr" hidden>
+<nav>
+    <a href="/">← Vers le tableau</a>
+    <a href="/help/">Tous les guides</a>
+</nav>
+<main>
+    <h1>Connecter Gemini CLI au tableau Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sans connexion :</strong> Ce tableau fonctionne sans connexion (mode ouvert). Laisse de côté le
+            client ID et saute l'étape « Se connecter » : l'outil se connecte directement à l'adresse du serveur. Les
+            cartes que l'outil crée ne portent alors aucun nom.
+        </p>
+    </div>
+    <p class="checked">Dernière vérification le 04.12.2026. Les menus peuvent légèrement changer avec les nouvelles versions.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Raccourci :</strong> Écris cette phrase à ton outil IA. Il se configure alors lui-même ou te dit
+            ce qu'il reste à cliquer. Tu dois quand même te connecter toi-même.
+        </p>
+        <pre data-copy>Lis kanban.elite-zettl.at/ai et connecte-toi au Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Ce qu'il te faut</h2>
+        <ul>
+            <li>
+                Gemini CLI, connecté avec ton compte Google. Pour savoir s'il est installé, tape dans le terminal :
+                <pre data-copy>gemini --version</pre>
+                S'il manque, consulte le
+                <a href="https://github.com/google-gemini/gemini-cli">guide d'installation de Google</a>.
+            </li>
+            <li>Ton compte d'entreprise chez Microsoft et un navigateur sur le même ordinateur.</li>
+            <li>Ce guide concerne Gemini CLI dans le terminal. L'application Gemini (gemini.google.com) ne peut pas ajouter son propre serveur.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Ajouter le serveur</h2>
+        <ol>
+            <li>
+                Ouvre ton fichier de paramètres <code data-copy>~/.gemini/settings.json</code> dans un éditeur
+                (crée-le s'il n'existe pas ; sous Windows, c'est <code>%USERPROFILE%\.gemini\settings.json</code>).
+            </li>
+            <li>
+                Ajoute cette entrée. Si le fichier contient déjà <code>mcpServers</code>, ajoute seulement la partie
+                <code>"kanban": { … }</code> à l'intérieur :
+                <pre data-copy>{
+  "mcpServers": {
+    "kanban": {
+      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "oauth": {
+        "enabled": true,
+        "clientId": "cms-kanban",
+        "redirectUri": "http://localhost:33418/oauth/callback"
+      }
+    }
+  }
+}</pre>
+            </li>
+            <li>
+                L'entrée contient l'adresse du serveur <code>https://kanban.elite-zettl.at/mcp</code>, l'ID client
+                <code>cms-kanban</code> et l'adresse de retour de la connexion sur le port <code>33418</code>. Aucun
+                secret client n'est nécessaire. Elle vaut pour tous tes projets.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Se connecter</h2>
+        <ol>
+            <li>Lance Gemini CLI avec <code data-copy>gemini</code>.</li>
+            <li>Tape <code data-copy>/mcp auth kanban</code> et appuie sur Entrée.</li>
+            <li>
+                Le navigateur ouvre la connexion Microsoft. Connecte-toi avec ton compte d'entreprise. Ensuite, le
+                navigateur indique que tu peux fermer la fenêtre.
+            </li>
+            <li>De retour dans Gemini CLI, <code data-copy>/mcp</code> affiche <strong>kanban</strong> comme connecté avec ses outils.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Définir ton tableau par défaut</h2>
+        <p>
+            Chaque nouvelle carte appartient à un tableau, par exemple <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> ou le tien. Le tableau où vont tes cartes quand tu n'en nommes aucun est retenu par
+            Gemini CLI, pas par le serveur.
+        </p>
+        <div class="board-field">
+            <label for="board-fr">Tableau par défaut</label>
+            <input id="board-fr" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Donne cette phrase à Gemini CLI :</p>
+        <pre data-copy data-board="Retiens : mon tableau par défaut dans le Kanban est ">Retiens : mon tableau par défaut dans le Kanban est cms.</pre>
+        <p>
+            Gemini CLI l'enregistre dans ton fichier personnel <code>~/.gemini/GEMINI.md</code>. Tu peux aussi
+            l'enregistrer toi-même avec <code>/memory add</code> suivi de la phrase.
+        </p>
+        <p>
+            La même phrase avec un autre tableau le modifie plus tard. Dans le chat, tu peux toujours nommer un autre
+            tableau. Si Gemini CLI ne connaît pas ton tableau par défaut, il le demande.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Essayer</h2>
+        <p>Écris par exemple à Gemini CLI :</p>
+        <pre data-copy>Qu'y a-t-il dans la colonne Offen ?</pre>
+        <p>Ou crée une carte de test et supprime-la aussitôt :</p>
+        <pre data-copy>Crée-moi une carte « Test depuis Gemini » et supprime-la ensuite.</pre>
+        <p>
+            La première fois, Gemini CLI demande s'il peut utiliser les outils Kanban. La carte apparaît aussitôt sur
+            le tableau, avec toi comme créateur.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Se déconnecter</h2>
+        <ul>
+            <li>
+                Supprimer complètement le serveur :
+                <pre data-copy>gemini mcp remove --scope user kanban</pre>
+                La connexion enregistrée se trouve dans <code>~/.gemini/mcp-oauth-tokens.json</code>.
+            </li>
+            <li>
+                Révoquer l'accès partout : dans le
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portail du compte</a> sous
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Cela déconnecte aussi tes fenêtres du tableau et les écrans muraux.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Des questions ? Adresse-toi au service informatique.</footer>
+</div>
+
+<div class="lang" lang="it" hidden>
+<nav>
+    <a href="/">← Alla bacheca</a>
+    <a href="/help/">Tutte le guide</a>
+</nav>
+<main>
+    <h1>Collegare Gemini CLI alla bacheca Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Senza accesso:</strong> Questa bacheca funziona senza accesso (modalità aperta). Tralascia il
+            client ID e salta il passo “Accedi”: lo strumento si collega direttamente all'indirizzo del server. Le
+            schede create dallo strumento non portano alcun nome.
+        </p>
+    </div>
+    <p class="checked">Ultimo controllo il 04.12.2026. I menu possono cambiare leggermente con le nuove versioni.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Scorciatoia:</strong> Scrivi questa frase al tuo strumento IA. Si configura da solo oppure ti dice
+            cosa devi ancora cliccare. L'accesso lo fai comunque tu.
+        </p>
+        <pre data-copy>Leggi kanban.elite-zettl.at/ai e collegati al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Cosa ti serve</h2>
+        <ul>
+            <li>
+                Gemini CLI, con accesso tramite il tuo account Google. Se è installato lo vedi nel terminale con:
+                <pre data-copy>gemini --version</pre>
+                Se manca, consulta la
+                <a href="https://github.com/google-gemini/gemini-cli">guida di installazione di Google</a>.
+            </li>
+            <li>Il tuo account aziendale Microsoft e un browser sullo stesso computer.</li>
+            <li>Questa guida vale per Gemini CLI nel terminale. L'app Gemini (gemini.google.com) non può aggiungere un proprio server.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Aggiungere il server</h2>
+        <ol>
+            <li>
+                Apri il tuo file di impostazioni <code data-copy>~/.gemini/settings.json</code> in un editor (crealo se
+                non esiste; su Windows è <code>%USERPROFILE%\.gemini\settings.json</code>).
+            </li>
+            <li>
+                Aggiungi questa voce. Se il file contiene già <code>mcpServers</code>, aggiungi solo la parte
+                <code>"kanban": { … }</code> al suo interno:
+                <pre data-copy>{
+  "mcpServers": {
+    "kanban": {
+      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "oauth": {
+        "enabled": true,
+        "clientId": "cms-kanban",
+        "redirectUri": "http://localhost:33418/oauth/callback"
+      }
+    }
+  }
+}</pre>
+            </li>
+            <li>
+                La voce contiene l'indirizzo del server <code>https://kanban.elite-zettl.at/mcp</code>, l'ID client
+                <code>cms-kanban</code> e l'indirizzo di ritorno dell'accesso sulla porta <code>33418</code>. Non serve
+                un client secret. Vale per tutti i tuoi progetti.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Accedere</h2>
+        <ol>
+            <li>Avvia Gemini CLI con <code data-copy>gemini</code>.</li>
+            <li>Digita <code data-copy>/mcp auth kanban</code> e premi Invio.</li>
+            <li>
+                Il browser apre l'accesso Microsoft. Accedi con il tuo account aziendale. Poi il browser mostra che
+                puoi chiudere la finestra.
+            </li>
+            <li>Tornato in Gemini CLI, <code data-copy>/mcp</code> mostra <strong>kanban</strong> come connesso con i suoi strumenti.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Impostare la bacheca predefinita</h2>
+        <p>
+            Ogni nuova scheda appartiene a una bacheca, per esempio <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o la tua. Su quale bacheca finiscono le tue schede quando non ne nomini nessuna lo
+            ricorda Gemini CLI, non il server.
+        </p>
+        <div class="board-field">
+            <label for="board-it">Bacheca predefinita</label>
+            <input id="board-it" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Scrivi a Gemini CLI questa frase:</p>
+        <pre data-copy data-board="Ricorda: la mia bacheca predefinita nel Kanban è ">Ricorda: la mia bacheca predefinita nel Kanban è cms.</pre>
+        <p>
+            Gemini CLI la salva nel tuo file personale <code>~/.gemini/GEMINI.md</code>. Puoi anche salvarla tu
+            con <code>/memory add</code> seguito dalla frase.
+        </p>
+        <p>
+            La stessa frase con un'altra bacheca la cambia in seguito. Nella chat puoi comunque nominare un'altra
+            bacheca in ogni momento. Se Gemini CLI non conosce la tua bacheca predefinita, la chiede.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Provare</h2>
+        <p>Scrivi a Gemini CLI, per esempio:</p>
+        <pre data-copy>Cosa c'è nella colonna Offen?</pre>
+        <p>Oppure crea una scheda di prova e cancellala subito:</p>
+        <pre data-copy>Creami una scheda “Test da Gemini” e poi cancellala di nuovo.</pre>
+        <p>
+            La prima volta Gemini CLI chiede se può usare gli strumenti Kanban. La scheda compare subito sulla
+            bacheca, con te come autore.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Scollegare</h2>
+        <ul>
+            <li>
+                Rimuovere del tutto il server:
+                <pre data-copy>gemini mcp remove --scope user kanban</pre>
+                L'accesso salvato si trova in <code>~/.gemini/mcp-oauth-tokens.json</code>.
+            </li>
+            <li>
+                Revocare l'accesso ovunque: nel
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portale dell'account</a> sotto
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Questo disconnette anche le tue finestre della bacheca e gli schermi a parete.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Domande? Rivolgiti all'IT.</footer>
+</div>
+
+<div class="lang" lang="es" hidden>
+<nav>
+    <a href="/">← Al tablero</a>
+    <a href="/help/">Todas las guías</a>
+</nav>
+<main>
+    <h1>Conectar Gemini CLI al tablero Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sin inicio de sesión:</strong> Este tablero funciona sin inicio de sesión (modo abierto). Omite el
+            client ID y salta el paso «Iniciar sesión»: la herramienta se conecta directamente a la dirección del
+            servidor. Las tarjetas que crea la herramienta no llevan nombre.
+        </p>
+    </div>
+    <p class="checked">Última comprobación el 04.12.2026. Los menús pueden cambiar ligeramente con nuevas versiones.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Atajo:</strong> Escribe esta frase a tu herramienta de IA. Se configura sola o te dice qué
+            tienes que pulsar todavía. Iniciar sesión lo haces tú igualmente.
+        </p>
+        <pre data-copy>Lee kanban.elite-zettl.at/ai y conéctate al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Qué necesitas</h2>
+        <ul>
+            <li>
+                Gemini CLI, con la sesión iniciada con tu cuenta de Google. Si está instalado lo ves en el terminal con:
+                <pre data-copy>gemini --version</pre>
+                Si falta, consulta la
+                <a href="https://github.com/google-gemini/gemini-cli">guía de instalación de Google</a>.
+            </li>
+            <li>Tu cuenta de empresa de Microsoft y un navegador en el mismo ordenador.</li>
+            <li>Esta guía es para Gemini CLI en el terminal. La aplicación Gemini (gemini.google.com) no puede añadir un servidor propio.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Añadir el servidor</h2>
+        <ol>
+            <li>
+                Abre tu archivo de configuración <code data-copy>~/.gemini/settings.json</code> en un editor (créalo si
+                no existe; en Windows es <code>%USERPROFILE%\.gemini\settings.json</code>).
+            </li>
+            <li>
+                Añade esta entrada. Si el archivo ya tiene <code>mcpServers</code>, añade solo la parte
+                <code>"kanban": { … }</code> dentro de él:
+                <pre data-copy>{
+  "mcpServers": {
+    "kanban": {
+      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "oauth": {
+        "enabled": true,
+        "clientId": "cms-kanban",
+        "redirectUri": "http://localhost:33418/oauth/callback"
+      }
+    }
+  }
+}</pre>
+            </li>
+            <li>
+                La entrada contiene la dirección del servidor <code>https://kanban.elite-zettl.at/mcp</code>, el ID de
+                cliente <code>cms-kanban</code> y la dirección de retorno del inicio de sesión en el puerto
+                <code>33418</code>. No hace falta secreto de cliente. Vale para todos tus proyectos.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Iniciar sesión</h2>
+        <ol>
+            <li>Inicia Gemini CLI con <code data-copy>gemini</code>.</li>
+            <li>Escribe <code data-copy>/mcp auth kanban</code> y pulsa Intro.</li>
+            <li>
+                El navegador abre el inicio de sesión de Microsoft. Inicia sesión con tu cuenta de empresa. Después el
+                navegador indica que puedes cerrar la ventana.
+            </li>
+            <li>De vuelta en Gemini CLI, <code data-copy>/mcp</code> muestra <strong>kanban</strong> como conectado con sus herramientas.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Fijar tu tablero predeterminado</h2>
+        <p>
+            Cada tarjeta nueva pertenece a un tablero, por ejemplo <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o el tuyo. En qué tablero acaban tus tarjetas cuando no nombras ninguno lo recuerda
+            Gemini CLI, no el servidor.
+        </p>
+        <div class="board-field">
+            <label for="board-es">Tablero predeterminado</label>
+            <input id="board-es" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Escribe a Gemini CLI esta frase:</p>
+        <pre data-copy data-board="Recuerda: mi tablero predeterminado en el Kanban es ">Recuerda: mi tablero predeterminado en el Kanban es cms.</pre>
+        <p>
+            Gemini CLI la guarda en tu archivo personal <code>~/.gemini/GEMINI.md</code>. También puedes guardarla
+            tú con <code>/memory add</code> seguido de la frase.
+        </p>
+        <p>
+            La misma frase con otro tablero lo cambia más adelante. En el chat puedes nombrar otro tablero en
+            cualquier momento. Si Gemini CLI no conoce tu tablero predeterminado, lo pregunta.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Probar</h2>
+        <p>Escribe a Gemini CLI, por ejemplo:</p>
+        <pre data-copy>¿Qué hay en la columna Offen?</pre>
+        <p>O crea una tarjeta de prueba y bórrala enseguida:</p>
+        <pre data-copy>Créame una tarjeta «Prueba desde Gemini» y bórrala después.</pre>
+        <p>
+            La primera vez, Gemini CLI pregunta si puede usar las herramientas del Kanban. La tarjeta aparece al
+            momento en el tablero, contigo como creador.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Desconectar</h2>
+        <ul>
+            <li>
+                Quitar el servidor por completo:
+                <pre data-copy>gemini mcp remove --scope user kanban</pre>
+                El inicio de sesión guardado está en <code>~/.gemini/mcp-oauth-tokens.json</code>.
+            </li>
+            <li>
+                Revocar el acceso en todas partes: en el
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portal de la cuenta</a>, en
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Esto también cierra la sesión de tus ventanas del tablero y de las pantallas de pared.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>¿Preguntas? Contacta con el departamento de TI.</footer>
+</div>
+
+<div class="lang" lang="uk" hidden>
+<nav>
+    <a href="/">← До дошки</a>
+    <a href="/help/">Усі інструкції</a>
+</nav>
+<main>
+    <h1>Підключити Gemini CLI до дошки Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Без входу:</strong> Ця дошка працює без входу (відкритий режим). Не вказуйте Client ID
+            і пропустіть крок «Увійти»: інструмент підключається безпосередньо до адреси сервера. Картки,
+            які створює інструмент, тоді не мають імені.
+        </p>
+    </div>
+    <p class="checked">Востаннє перевірено 04.12.2026. Меню можуть трохи змінюватися з новими версіями.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Скорочення:</strong> Напишіть своєму ШІ-інструменту це речення. Він налаштується сам або
+            підкаже, що вам ще потрібно натиснути. Увійти вам однаково доведеться самостійно.
+        </p>
+        <pre data-copy>Прочитай kanban.elite-zettl.at/ai і підключися до Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Що потрібно</h2>
+        <ul>
+            <li>
+                Gemini CLI, у який виконано вхід вашим обліковим записом Google. Чи встановлено його, покаже в терміналі:
+                <pre data-copy>gemini --version</pre>
+                Якщо його немає, див.
+                <a href="https://github.com/google-gemini/gemini-cli">інструкцію з установлення від Google</a>.
+            </li>
+            <li>Ваш робочий обліковий запис Microsoft і браузер на тому самому комп'ютері.</li>
+            <li>Ця інструкція — для Gemini CLI у терміналі. Застосунок Gemini (gemini.google.com) не може додати власний сервер.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Додати сервер</h2>
+        <ol>
+            <li>
+                Відкрийте файл налаштувань <code data-copy>~/.gemini/settings.json</code> у редакторі (створіть його,
+                якщо його ще немає; у Windows це <code>%USERPROFILE%\.gemini\settings.json</code>).
+            </li>
+            <li>
+                Додайте цей запис. Якщо у файлі вже є <code>mcpServers</code>, додайте всередину лише частину
+                <code>"kanban": { … }</code>:
+                <pre data-copy>{
+  "mcpServers": {
+    "kanban": {
+      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "oauth": {
+        "enabled": true,
+        "clientId": "cms-kanban",
+        "redirectUri": "http://localhost:33418/oauth/callback"
+      }
+    }
+  }
+}</pre>
+            </li>
+            <li>
+                Запис містить адресу сервера <code>https://kanban.elite-zettl.at/mcp</code>, ID клієнта
+                <code>cms-kanban</code> і адресу повернення після входу на порту <code>33418</code>. Секрет клієнта не
+                потрібен. Запис діє для всіх ваших проєктів.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Увійти</h2>
+        <ol>
+            <li>Запустіть Gemini CLI командою <code data-copy>gemini</code>.</li>
+            <li>Введіть <code data-copy>/mcp auth kanban</code> і натисніть Enter.</li>
+            <li>
+                Браузер відкриє вхід Microsoft. Увійдіть робочим обліковим записом. Потім браузер покаже, що вікно
+                можна закрити.
+            </li>
+            <li>Повернувшись у Gemini CLI, <code data-copy>/mcp</code> покаже <strong>kanban</strong> як підключений із його інструментами.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Задати дошку за замовчуванням</h2>
+        <p>
+            Кожна нова картка належить до дошки, наприклад <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> або вашої власної. На яку дошку потрапляють ваші картки, коли ви її не називаєте,
+            пам'ятає Gemini CLI, а не сервер.
+        </p>
+        <div class="board-field">
+            <label for="board-uk">Стандартна дошка</label>
+            <input id="board-uk" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Напишіть Gemini CLI це речення:</p>
+        <pre data-copy data-board="Запам’ятай: моя стандартна дошка в Kanban — ">Запам’ятай: моя стандартна дошка в Kanban — cms.</pre>
+        <p>
+            Gemini CLI записує його у ваш особистий файл <code>~/.gemini/GEMINI.md</code>. Також можна зберегти
+            його самостійно командою <code>/memory add</code> і реченням після неї.
+        </p>
+        <p>
+            Те саме речення з іншою дошкою змінить її пізніше. У чаті ви все одно можете будь-коли назвати іншу
+            дошку. Якщо Gemini CLI не знає вашої дошки за замовчуванням, він запитає.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Спробувати</h2>
+        <p>Напишіть Gemini CLI, наприклад:</p>
+        <pre data-copy>Що лежить у колонці «Відкрито»?</pre>
+        <p>Або створіть пробну картку й одразу видаліть її:</p>
+        <pre data-copy>Створи мені картку «Тест із Gemini» і потім видали її.</pre>
+        <p>
+            Першого разу Gemini CLI запитає, чи може він використовувати інструменти Kanban. Картка одразу з'явиться
+            на дошці, а творцем буде вказано вас.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Від'єднати</h2>
+        <ul>
+            <li>
+                Повністю видалити сервер:
+                <pre data-copy>gemini mcp remove --scope user kanban</pre>
+                Збережений вхід лежить у <code>~/.gemini/mcp-oauth-tokens.json</code>.
+            </li>
+            <li>
+                Відкликати доступ усюди: на
+                <a href="https://auth.elite-zettl.at/realms/elite/account">порталі облікового запису</a> у розділі
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Це також виконає вихід у ваших вікнах дошки та на настінних екранах.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Запитання? Зверніться до ІТ-відділу.</footer>
+</div>
+
+</body>
+</html>

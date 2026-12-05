@@ -1,0 +1,43 @@
+package at.elitezettl.kanban.board;
+
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+
+import at.elitezettl.kanban.identity.CurrentUser;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+
+@Path("/api/board")
+@Tag(name = "Board", description = "The view of one board: who works on what.")
+public class BoardResource {
+
+    /** Value of the query parameter {@code kiosk} that asks for the wall screen's view. */
+    public static final String KIOSK = "1";
+
+    @Inject
+    BoardService board;
+
+    @Inject
+    CurrentUser user;
+
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Board snapshot", description = "The view of one board: lane Offen first, with only the "
+            + "board's unassigned cards, then the caller's own lane (not with kiosk=1), then every other person lane "
+            + "that holds open cards of the board (ordered by display name). Each person lane holds all its open cards "
+            + "top to bottom: the board's own cards first, then the cards of other boards, each card with foreign "
+            + "(true for another board). focus is true when the board has open cards; then openCardCount, "
+            + "overdueCardCount (open cards with overdue true) and unreadCardCount (open cards with unread true for the caller) count only the board's "
+            + "own cards, otherwise all cards of the view. Every card's unread is computed for the caller. Done cards "
+            + "are not part of it; GET /api/lanes lists all lanes. An invalid board name is 400 naming board.")
+    public BoardDto board(
+            @Parameter(description = "Board name; absent means cms.") @QueryParam("board") String name,
+            @Parameter(description = "1 for the wall screen's view, without the caller's own lane.") @QueryParam("kiosk") String kiosk) {
+        return board.snapshot(user.username(), BoardName.valid(name), KIOSK.equals(kiosk));
+    }
+}

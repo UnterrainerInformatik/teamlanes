@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Connect AI tools to the Kanban board</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/help/help.css">
+    <script src="/language.js"></script>
+    <script src="/help/help.js" defer></script>
+</head>
+<body>
+<div class="lang" lang="en">
+<nav>
+    <a href="/">← To the board</a>
+</nav>
+<main>
+    <h1>Connect AI tools to the Kanban board</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Without sign-in:</strong> This board runs without sign-in (open mode). Leave out the client ID
+            and skip the step “Sign in”: the tool connects straight to the server address. Cards the tool creates then
+            carry no name.
+        </p>
+    </div>
+    <p>
+        With an AI tool you can work the board in plain sentences, for example
+        “Please give Sina a task to take care of the call to Lidl by Friday.”
+        The tool then creates the card in your name. Say “urgent” if it should stand at the top, and “no rush” or
+        “no date” if it may wait at the bottom of the lane without a due date.
+    </p>
+    <p>
+        Each guide walks you through the setup step by step. All you need is your company account at Microsoft. The
+        sign-in then lasts a year, as long as you use the tool now and then.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Shortcut:</strong> Give your AI tool this sentence. It then sets itself up or tells you what you
+            still have to click. You still sign in yourself.
+        </p>
+        <pre data-copy>Read kanban.elite-zettl.at/ai and connect to the Kanban</pre>
+    </div>
+    <p>Pick the tool you already use:</p>
+    <ul class="tools">
+        <li><a href="/help/claude-code.html"><strong>Claude Code</strong>
+            <span>Claude in the terminal or in the IDE</span></a></li>
+        <li><a href="/help/claude-app.html"><strong>Claude (App)</strong>
+            <span>claude.ai in the browser or the Claude desktop app</span></a></li>
+        <li><a href="/help/copilot-vscode.html"><strong>GitHub Copilot (VS Code)</strong>
+            <span>Copilot Chat in Visual Studio Code</span></a></li>
+        <li><a href="/help/chatgpt.html"><strong>ChatGPT</strong>
+            <span>chatgpt.com in the browser or the ChatGPT app</span></a></li>
+        <li><a href="/help/gemini.html"><strong>Gemini CLI</strong>
+            <span>Gemini CLI in the terminal (not the Gemini app)</span></a></li>
+    </ul>
+    <p>For every tool:</p>
+    <ul>
+        <li>Server address: <code data-copy>https://kanban.elite-zettl.at/mcp</code> (the same for all, whatever the board)</li>
+        <li>Client ID: <code data-copy>cms-kanban</code> (there is no client secret, the field stays empty)</li>
+        <li>Default board: your AI tool remembers it, not the server. Tell it once <code data-copy>Remember: my default board in the Kanban is cms.</code> (your board instead of <code>cms</code>).</li>
+    </ul>
+</main>
+<footer>As of 19.11.2026</footer>
+</div>
+
+<div class="lang" lang="de" hidden>
+<nav>
+    <a href="/">← Zum Board</a>
+</nav>
+<main>
+    <h1>KI-Tools mit dem Kanban-Board verbinden</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Ohne Anmeldung:</strong> Dieses Board läuft ohne Anmeldung (offener Modus). Lass die Client ID
+            weg und überspring den Schritt „Anmelden“: das Tool verbindet sich direkt mit der Server-Adresse. Karten,
+            die das Tool anlegt, tragen dann keinen Namen.
+        </p>
+    </div>
+    <p>
+        Mit einem KI-Tool kannst du das Board in normalen Sätzen bedienen, zum Beispiel
+        „Gib bitte Sina einen Task, dass sie sich um den Anruf bei Lidl kümmern soll bis Freitag.“
+        Das Tool legt die Karte dann in deinem Namen an. Sag „dringend“, wenn sie oben stehen soll, und „liegt noch
+        rum“ oder „ohne Termin“, wenn sie ohne Fälligkeit unten in der Spalte warten darf.
+    </p>
+    <p>
+        Jede Anleitung führt Schritt für Schritt durch die Einrichtung. Du brauchst dafür nur dein Firmenkonto
+        bei Microsoft. Die Anmeldung gilt danach ein Jahr lang, solange du das Tool zwischendurch verwendest.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Abkürzung:</strong> Schreib deinem KI-Tool diesen Satz. Es richtet sich dann selbst ein oder
+            sagt dir, was du noch klicken musst. Anmelden musst du dich trotzdem selbst.
+        </p>
+        <pre data-copy>Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban</pre>
+    </div>
+    <p>Wähle das Tool, das du schon verwendest:</p>
+    <ul class="tools">
+        <li><a href="/help/claude-code.html"><strong>Claude Code</strong>
+            <span>Claude im Terminal oder in der Entwicklungsumgebung</span></a></li>
+        <li><a href="/help/claude-app.html"><strong>Claude (App)</strong>
+            <span>claude.ai im Browser oder die Claude-Desktop-App</span></a></li>
+        <li><a href="/help/copilot-vscode.html"><strong>GitHub Copilot (VS Code)</strong>
+            <span>Copilot-Chat in Visual Studio Code</span></a></li>
+        <li><a href="/help/chatgpt.html"><strong>ChatGPT</strong>
+            <span>chatgpt.com im Browser oder die ChatGPT-App</span></a></li>
+        <li><a href="/help/gemini.html"><strong>Gemini CLI</strong>
+            <span>Gemini CLI im Terminal (nicht die Gemini-App)</span></a></li>
+    </ul>
+    <p>Für alle Tools gilt:</p>
+    <ul>
+        <li>Serveradresse: <code data-copy>https://kanban.elite-zettl.at/mcp</code> (für alle gleich, egal welches Board)</li>
+        <li>Client-ID: <code data-copy>cms-kanban</code> (ein Client-Secret gibt es nicht, das Feld bleibt leer)</li>
+        <li>Standard-Board: das merkt sich dein KI-Tool, nicht der Server. Sag ihm einmal <code data-copy>Merk dir: Mein Standard-Board im Kanban ist cms.</code> (statt <code>cms</code> dein Board).</li>
+    </ul>
+</main>
+<footer>Stand: 19.11.2026</footer>
+</div>
+
+<div class="lang" lang="fr" hidden>
+<nav>
+    <a href="/">← Vers le tableau</a>
+</nav>
+<main>
+    <h1>Connecter des outils IA au tableau Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sans connexion :</strong> Ce tableau fonctionne sans connexion (mode ouvert). Laisse de côté le
+            client ID et saute l'étape « Se connecter » : l'outil se connecte directement à l'adresse du serveur. Les
+            cartes que l'outil crée ne portent alors aucun nom.
+        </p>
+    </div>
+    <p>
+        Avec un outil IA, tu peux piloter le tableau avec des phrases normales, par exemple
+        « Donne à Sina une tâche : s'occuper de l'appel à Lidl d'ici vendredi. »
+        L'outil crée alors la carte en ton nom. Dis « urgent » si elle doit être en haut, et « pas urgent » ou
+        « sans date » si elle peut attendre en bas de la colonne sans échéance.
+    </p>
+    <p>
+        Chaque guide t'accompagne pas à pas. Il te faut seulement ton compte d'entreprise Microsoft. La connexion
+        reste ensuite valable un an, tant que tu utilises l'outil de temps en temps.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Raccourci :</strong> Écris cette phrase à ton outil IA. Il se configure alors lui-même ou te dit
+            ce qu'il reste à cliquer. Tu dois quand même te connecter toi-même.
+        </p>
+        <pre data-copy>Lis kanban.elite-zettl.at/ai et connecte-toi au Kanban</pre>
+    </div>
+    <p>Choisis l'outil que tu utilises déjà :</p>
+    <ul class="tools">
+        <li><a href="/help/claude-code.html"><strong>Claude Code</strong>
+            <span>Claude dans le terminal ou dans l'environnement de développement</span></a></li>
+        <li><a href="/help/claude-app.html"><strong>Claude (App)</strong>
+            <span>claude.ai dans le navigateur ou l'application de bureau Claude</span></a></li>
+        <li><a href="/help/copilot-vscode.html"><strong>GitHub Copilot (VS Code)</strong>
+            <span>Copilot Chat dans Visual Studio Code</span></a></li>
+        <li><a href="/help/chatgpt.html"><strong>ChatGPT</strong>
+            <span>chatgpt.com dans le navigateur ou l'application ChatGPT</span></a></li>
+        <li><a href="/help/gemini.html"><strong>Gemini CLI</strong>
+            <span>Gemini CLI dans le terminal (pas l'application Gemini)</span></a></li>
+    </ul>
+    <p>Pour tous les outils :</p>
+    <ul>
+        <li>Adresse du serveur : <code data-copy>https://kanban.elite-zettl.at/mcp</code> (la même pour tous, quel que soit le tableau)</li>
+        <li>Client ID : <code data-copy>cms-kanban</code> (il n'y a pas de client secret, le champ reste vide)</li>
+        <li>Tableau par défaut : c'est ton outil IA qui le retient, pas le serveur. Dis-lui une fois <code data-copy>Retiens : mon tableau par défaut dans le Kanban est cms.</code> (ton tableau au lieu de <code>cms</code>).</li>
+    </ul>
+</main>
+<footer>Mis à jour le 19.11.2026</footer>
+</div>
+
+<div class="lang" lang="it" hidden>
+<nav>
+    <a href="/">← Alla bacheca</a>
+</nav>
+<main>
+    <h1>Collegare strumenti IA alla bacheca Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Senza accesso:</strong> Questa bacheca funziona senza accesso (modalità aperta). Tralascia il
+            client ID e salta il passo “Accedi”: lo strumento si collega direttamente all'indirizzo del server. Le
+            schede create dallo strumento non portano alcun nome.
+        </p>
+    </div>
+    <p>
+        Con uno strumento IA puoi usare la bacheca con frasi normali, per esempio
+        “Dai a Sina un compito: occuparsi della telefonata a Lidl entro venerdì.”
+        Lo strumento crea la scheda a tuo nome. Di' “urgente” se deve stare in cima, e “senza fretta” o
+        “senza data” se può aspettare in fondo alla colonna senza scadenza.
+    </p>
+    <p>
+        Ogni guida ti accompagna passo per passo. Ti serve solo il tuo account aziendale Microsoft. L'accesso vale
+        poi un anno, finché usi lo strumento di tanto in tanto.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Scorciatoia:</strong> Scrivi questa frase al tuo strumento IA. Si configura da solo oppure ti dice
+            cosa devi ancora cliccare. L'accesso lo fai comunque tu.
+        </p>
+        <pre data-copy>Leggi kanban.elite-zettl.at/ai e collegati al Kanban</pre>
+    </div>
+    <p>Scegli lo strumento che usi già:</p>
+    <ul class="tools">
+        <li><a href="/help/claude-code.html"><strong>Claude Code</strong>
+            <span>Claude nel terminale o nell'ambiente di sviluppo</span></a></li>
+        <li><a href="/help/claude-app.html"><strong>Claude (App)</strong>
+            <span>claude.ai nel browser o l'app desktop di Claude</span></a></li>
+        <li><a href="/help/copilot-vscode.html"><strong>GitHub Copilot (VS Code)</strong>
+            <span>Copilot Chat in Visual Studio Code</span></a></li>
+        <li><a href="/help/chatgpt.html"><strong>ChatGPT</strong>
+            <span>chatgpt.com nel browser o l'app di ChatGPT</span></a></li>
+        <li><a href="/help/gemini.html"><strong>Gemini CLI</strong>
+            <span>Gemini CLI nel terminale (non l'app Gemini)</span></a></li>
+    </ul>
+    <p>Per tutti gli strumenti:</p>
+    <ul>
+        <li>Indirizzo del server: <code data-copy>https://kanban.elite-zettl.at/mcp</code> (uguale per tutti, qualunque sia la bacheca)</li>
+        <li>Client ID: <code data-copy>cms-kanban</code> (non c'è un client secret, il campo resta vuoto)</li>
+        <li>Bacheca predefinita: la ricorda il tuo strumento IA, non il server. Digli una volta <code data-copy>Ricorda: la mia bacheca predefinita nel Kanban è cms.</code> (la tua bacheca al posto di <code>cms</code>).</li>
+    </ul>
+</main>
+<footer>Aggiornato al 19.11.2026</footer>
+</div>
+
+<div class="lang" lang="es" hidden>
+<nav>
+    <a href="/">← Al tablero</a>
+</nav>
+<main>
+    <h1>Conectar herramientas de IA al tablero Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sin inicio de sesión:</strong> Este tablero funciona sin inicio de sesión (modo abierto). Omite el
+            client ID y salta el paso «Iniciar sesión»: la herramienta se conecta directamente a la dirección del
+            servidor. Las tarjetas que crea la herramienta no llevan nombre.
+        </p>
+    </div>
+    <p>
+        Con una herramienta de IA puedes manejar el tablero con frases normales, por ejemplo
+        «Dale a Sina una tarea: ocuparse de la llamada a Lidl antes del viernes.»
+        La herramienta crea la tarjeta en tu nombre. Di «urgente» si debe estar arriba, y «sin prisa» o
+        «sin fecha» si puede esperar abajo en la columna sin vencimiento.
+    </p>
+    <p>
+        Cada guía te lleva paso a paso. Solo necesitas tu cuenta de empresa de Microsoft. El inicio de sesión dura
+        luego un año, mientras uses la herramienta de vez en cuando.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Atajo:</strong> Escribe esta frase a tu herramienta de IA. Se configura sola o te dice qué
+            tienes que pulsar todavía. Iniciar sesión lo haces tú igualmente.
+        </p>
+        <pre data-copy>Lee kanban.elite-zettl.at/ai y conéctate al Kanban</pre>
+    </div>
+    <p>Elige la herramienta que ya usas:</p>
+    <ul class="tools">
+        <li><a href="/help/claude-code.html"><strong>Claude Code</strong>
+            <span>Claude en el terminal o en el entorno de desarrollo</span></a></li>
+        <li><a href="/help/claude-app.html"><strong>Claude (App)</strong>
+            <span>claude.ai en el navegador o la aplicación de escritorio de Claude</span></a></li>
+        <li><a href="/help/copilot-vscode.html"><strong>GitHub Copilot (VS Code)</strong>
+            <span>Copilot Chat en Visual Studio Code</span></a></li>
+        <li><a href="/help/chatgpt.html"><strong>ChatGPT</strong>
+            <span>chatgpt.com en el navegador o la aplicación de ChatGPT</span></a></li>
+        <li><a href="/help/gemini.html"><strong>Gemini CLI</strong>
+            <span>Gemini CLI en el terminal (no la aplicación Gemini)</span></a></li>
+    </ul>
+    <p>Para todas las herramientas:</p>
+    <ul>
+        <li>Dirección del servidor: <code data-copy>https://kanban.elite-zettl.at/mcp</code> (la misma para todos, sea cual sea el tablero)</li>
+        <li>Client ID: <code data-copy>cms-kanban</code> (no hay client secret, el campo se queda vacío)</li>
+        <li>Tablero predeterminado: lo recuerda tu herramienta de IA, no el servidor. Dile una vez <code data-copy>Recuerda: mi tablero predeterminado en el Kanban es cms.</code> (tu tablero en lugar de <code>cms</code>).</li>
+    </ul>
+</main>
+<footer>Actualizado el 19.11.2026</footer>
+</div>
+
+<div class="lang" lang="uk" hidden>
+<nav>
+    <a href="/">← До дошки</a>
+</nav>
+<main>
+    <h1>Підключити ШІ-інструменти до дошки Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Без входу:</strong> Ця дошка працює без входу (відкритий режим). Не вказуйте Client ID
+            і пропустіть крок «Увійти»: інструмент підключається безпосередньо до адреси сервера. Картки,
+            які створює інструмент, тоді не мають імені.
+        </p>
+    </div>
+    <p>
+        За допомогою ШІ-інструмента ви можете керувати дошкою звичайними реченнями, наприклад
+        «Дай, будь ласка, Сіні завдання: до п’ятниці подзвонити в Lidl.»
+        Інструмент тоді створить картку від вашого імені. Скажіть «терміново», якщо вона має стояти вгорі, і «не горить»
+        або «без терміну», якщо вона може чекати без дати виконання внизу колонки.
+    </p>
+    <p>
+        Кожна інструкція крок за кроком проводить через налаштування. Для цього вам потрібен лише робочий обліковий
+        запис Microsoft. Після цього вхід діє один рік, якщо ви час від часу користуєтеся інструментом.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Скорочення:</strong> Напишіть своєму ШІ-інструменту це речення. Він налаштується сам або
+            підкаже, що вам ще потрібно натиснути. Увійти вам однаково доведеться самостійно.
+        </p>
+        <pre data-copy>Прочитай kanban.elite-zettl.at/ai і підключися до Kanban</pre>
+    </div>
+    <p>Виберіть інструмент, яким ви вже користуєтеся:</p>
+    <ul class="tools">
+        <li><a href="/help/claude-code.html"><strong>Claude Code</strong>
+            <span>Claude у терміналі або в середовищі розробки</span></a></li>
+        <li><a href="/help/claude-app.html"><strong>Claude (App)</strong>
+            <span>claude.ai у браузері або настільний застосунок Claude</span></a></li>
+        <li><a href="/help/copilot-vscode.html"><strong>GitHub Copilot (VS Code)</strong>
+            <span>Copilot Chat у Visual Studio Code</span></a></li>
+        <li><a href="/help/chatgpt.html"><strong>ChatGPT</strong>
+            <span>chatgpt.com у браузері або застосунок ChatGPT</span></a></li>
+        <li><a href="/help/gemini.html"><strong>Gemini CLI</strong>
+            <span>Gemini CLI у терміналі (не застосунок Gemini)</span></a></li>
+    </ul>
+    <p>Для всіх інструментів:</p>
+    <ul>
+        <li>Адреса сервера: <code data-copy>https://kanban.elite-zettl.at/mcp</code> (однакова для всіх, незалежно від дошки)</li>
+        <li>Client ID: <code data-copy>cms-kanban</code> (Client Secret немає, поле залишається порожнім)</li>
+        <li>Стандартна дошка: її запам’ятовує ваш ШІ-інструмент, а не сервер. Скажіть йому один раз <code data-copy>Запам’ятай: моя стандартна дошка в Kanban — cms.</code> (замість <code>cms</code> — ваша дошка).</li>
+    </ul>
+</main>
+<footer>Станом на 19.11.2026</footer>
+</div>
+</body>
+</html>

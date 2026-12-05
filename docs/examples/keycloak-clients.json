@@ -1,0 +1,193 @@
+{
+  "ifResourceExists": "SKIP",
+  "clients": [
+    {
+      "clientId": "cms-kanban",
+      "name": "cms-kanban",
+      "description": "Kanban web client, wall screens and MCP clients. Public client with PKCE; long-lived sessions through offline tokens.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "alwaysDisplayInConsole": false,
+      "rootUrl": "",
+      "baseUrl": "",
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "http://localhost:3000/callback/*",
+        "https://kanban.example.com/*",
+        "http://localhost:33418/*",
+        "http://127.0.0.1:33418/*",
+        "https://vscode.dev/redirect",
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+",
+        "use.refresh.tokens": "true",
+        "client_credentials.use_refresh_token": "false",
+        "access.token.lifespan": "300",
+        "client.offline.session.idle.timeout": "31536000",
+        "client.offline.session.max.lifespan": "0",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "display.on.consent.screen": "false"
+      },
+      "defaultClientScopes": [
+        "acr",
+        "basic",
+        "email",
+        "offline_access",
+        "profile",
+        "roles",
+        "web-origins"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "microprofile-jwt",
+        "phone"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-cms-kanban",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "cms-kanban",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "cms-kanban-backend",
+      "name": "cms-kanban-backend",
+      "description": "cms-kanban server: reads the realm's users through the Admin REST API to build the lanes. Service account only, read-only.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false",
+        "client_credentials.use_refresh_token": "false"
+      },
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "cms-kanban-m365",
+      "name": "cms-kanban-m365",
+      "description": "Microsoft 365 Copilot agents that use the MCP server: OAuth client registration in the Teams Developer Portal, which needs a client secret. Confidential, standard flow, PKCE, offline tokens; tokens carry aud cms-kanban.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "use.refresh.tokens": "true",
+        "client_credentials.use_refresh_token": "false",
+        "access.token.lifespan": "300",
+        "client.offline.session.idle.timeout": "31536000",
+        "client.offline.session.max.lifespan": "0",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "display.on.consent.screen": "false"
+      },
+      "defaultClientScopes": [
+        "acr",
+        "basic",
+        "email",
+        "offline_access",
+        "profile",
+        "roles",
+        "web-origins"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "microprofile-jwt",
+        "phone"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-cms-kanban",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "cms-kanban",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "client": {
+      "cms-kanban": [
+        {
+          "name": "admin",
+          "description": "Administrators of cms-kanban: may set season extra dates and send a test mail. Read from resource_access.cms-kanban.roles.",
+          "composite": false,
+          "clientRole": true
+        }
+      ]
+    }
+  },
+  "users": [
+    {
+      "username": "service-account-cms-kanban-backend",
+      "enabled": true,
+      "serviceAccountClientId": "cms-kanban-backend",
+      "realmRoles": [],
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users",
+          "view-clients",
+          "query-clients"
+        ]
+      }
+    }
+  ]
+}

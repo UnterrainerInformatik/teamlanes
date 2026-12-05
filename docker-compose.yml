@@ -1,0 +1,38 @@
+# Local development database. Values come from .env (template: .env.template).
+#   docker compose up -d     start MariaDB
+#   docker compose down      stop it (data stays in the volume)
+#   docker compose --profile mail up -d   also start Mailpit, a mail catcher for the e-mail notifications: SMTP on
+#                                         127.0.0.1:1025, inbox on http://localhost:8025 (see docs/email-notifications.md)
+# The backend runs outside (./mvnw quarkus:dev) and reads KANBAN_AUTH_MODE (keycloak or open) and the rest from .env.
+services:
+  db:
+    image: mariadb:11.8
+    container_name: cms-kanban-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${KANBAN_DB_NAME:-kanban}
+      MARIADB_USER: ${KANBAN_DB_USER:-kanban}
+      MARIADB_PASSWORD: ${KANBAN_DB_PASSWORD:?set KANBAN_DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${KANBAN_DB_ROOT_PASSWORD:?set KANBAN_DB_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "127.0.0.1:${KANBAN_DB_PORT:-3306}:3306"
+    volumes:
+      - kanban-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mail:
+    image: axllent/mailpit:latest
+    container_name: cms-kanban-mail
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  kanban-db:

@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Connect ChatGPT to the Kanban board</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/help/help.css">
+    <script src="/language.js"></script>
+    <script src="/help/help.js" defer></script>
+</head>
+<body>
+<div class="lang" lang="en">
+<nav>
+    <a href="/">← To the board</a>
+    <a href="/help/">All guides</a>
+</nav>
+<main>
+    <h1>Connect ChatGPT to the Kanban board</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Without sign-in:</strong> This board runs without sign-in (open mode). Leave out the client ID
+            and skip the step “Sign in”: the tool connects straight to the server address. Cards the tool creates then
+            carry no name.
+        </p>
+    </div>
+    <p class="checked">
+        Applies to chatgpt.com in the browser; the setup only works there, afterwards the connector also works in
+        the app. Menus as of 19.11.2026; OpenAI changes the settings now and then, the labels may differ slightly.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Shortcut:</strong> Give your AI tool this sentence. It then sets itself up or tells you what you
+            still have to click. You still sign in yourself.
+        </p>
+        <pre data-copy>Read kanban.elite-zettl.at/ai and connect to the Kanban</pre>
+    </div>
+
+    <section>
+        <h2>What you need</h2>
+        <ul>
+            <li>A ChatGPT account with a paid plan (Plus, Pro, Business or Enterprise).</li>
+            <li>
+                <strong>Developer mode</strong>. With Business and Enterprise an administrator first has to allow it for
+                the workspace.
+            </li>
+            <li>Your company account at Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Add the server</h2>
+        <ol>
+            <li>Open <a href="https://chatgpt.com">chatgpt.com</a>.</li>
+            <li>
+                Click your name → <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> →
+                <strong>Advanced settings</strong> and switch on <strong>Developer mode</strong>.
+            </li>
+            <li>Go back to <strong>Apps &amp; Connectors</strong> and click <strong>Create</strong>.</li>
+            <li>Name: <code data-copy>Kanban</code></li>
+            <li>MCP Server URL: <code data-copy>https://kanban.elite-zettl.at/mcp</code></li>
+            <li>Authentication: <strong>OAuth</strong></li>
+            <li>
+                Open the OAuth settings (<strong>Advanced</strong>) and enter as client ID:
+                <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Client Secret stays empty.</strong></li>
+            <li>
+                ChatGPT also shows a callback or redirect URL there. It must read
+                <code>https://chatgpt.com/connector_platform_oauth_redirect</code>. If it shows something else,
+                send the address shown to IT so that it gets allowed.
+            </li>
+            <li>Tick <strong>I trust this application</strong> and click <strong>Create</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Sign in</h2>
+        <ol>
+            <li>After <strong>Create</strong>, ChatGPT opens the sign-in at Microsoft.</li>
+            <li>Sign in with your company account.</li>
+            <li>Then you come back to ChatGPT, and the connector <strong>Kanban</strong> shows its tools.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Set the default board</h2>
+        <p>
+            Every new card belongs to a board, for example <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> or your own. Which board your cards land on when you name none is remembered by
+            ChatGPT, not by the server.
+        </p>
+        <div class="board-field">
+            <label for="board-en">Default board</label>
+            <input id="board-en" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Give ChatGPT this sentence:</p>
+        <pre data-copy data-board="Remember: my default board in the Kanban is ">Remember: my default board in the Kanban is cms.</pre>
+        <p>
+            ChatGPT keeps it in its memory (<strong>Memory</strong> must be switched on under <strong>Settings</strong> → <strong>Personalization</strong>).
+        </p>
+        <p>
+            The same sentence with another board changes it later. In the chat you can still name another board
+            at any time. If ChatGPT does not know your default board, it asks.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Try it</h2>
+        <ol>
+            <li>
+                Start a new chat. In the input field click <strong>+</strong> → <strong>Developer mode</strong>
+                and choose <strong>Kanban</strong>.
+            </li>
+            <li>
+                Write, for example:
+                <pre data-copy>What is in the lane Open?</pre>
+            </li>
+            <li>
+                Or create a test card and delete it right away:
+                <pre data-copy>Create a card “Test from ChatGPT” for me and delete it again afterwards.</pre>
+            </li>
+        </ol>
+        <p class="note">
+            In developer mode ChatGPT asks before every change to the board whether it may make it. That is
+            intended; confirm with <strong>Confirm</strong>. The card appears on the board at once, with you as its
+            creator.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Disconnect again</h2>
+        <ul>
+            <li>
+                <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> → <strong>Kanban</strong> →
+                <strong>Disconnect</strong> (sign out) or <strong>Delete</strong> (remove completely).
+            </li>
+            <li>
+                Revoke the access everywhere: in the
+                <a href="https://auth.elite-zettl.at/realms/elite/account">account portal</a> under
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                This also signs out your board windows and wall screens.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Questions? Contact IT.</footer>
+</div>
+
+<div class="lang" lang="de" hidden>
+<nav>
+    <a href="/">← Zum Board</a>
+    <a href="/help/">Alle Anleitungen</a>
+</nav>
+<main>
+    <h1>ChatGPT mit dem Kanban-Board verbinden</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Ohne Anmeldung:</strong> Dieses Board läuft ohne Anmeldung (offener Modus). Lass die Client ID
+            weg und überspring den Schritt „Anmelden“: das Tool verbindet sich direkt mit der Server-Adresse. Karten,
+            die das Tool anlegt, tragen dann keinen Namen.
+        </p>
+    </div>
+    <p class="checked">
+        Gilt für chatgpt.com im Browser; die Einrichtung geht nur dort, danach funktioniert der Connector auch in der
+        App. Menüs Stand 19.11.2026; OpenAI ändert die Einstellungen gelegentlich, die Bezeichnungen können leicht
+        abweichen.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Abkürzung:</strong> Schreib deinem KI-Tool diesen Satz. Es richtet sich dann selbst ein oder
+            sagt dir, was du noch klicken musst. Anmelden musst du dich trotzdem selbst.
+        </p>
+        <pre data-copy>Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Was du brauchst</h2>
+        <ul>
+            <li>Ein ChatGPT-Konto mit einem bezahlten Plan (Plus, Pro, Business oder Enterprise).</li>
+            <li>
+                Den <strong>Entwicklermodus</strong> (Developer mode). Bei Business und Enterprise muss ihn zuerst ein
+                Administrator für den Workspace erlauben.
+            </li>
+            <li>Dein Firmenkonto bei Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Server hinzufügen</h2>
+        <ol>
+            <li>Öffne <a href="https://chatgpt.com">chatgpt.com</a>.</li>
+            <li>
+                Klicke auf deinen Namen → <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> →
+                <strong>Advanced settings</strong> und schalte <strong>Developer mode</strong> ein.
+            </li>
+            <li>Gehe zurück zu <strong>Apps &amp; Connectors</strong> und klicke auf <strong>Create</strong>.</li>
+            <li>Name: <code data-copy>Kanban</code></li>
+            <li>MCP Server URL: <code data-copy>https://kanban.elite-zettl.at/mcp</code></li>
+            <li>Authentication: <strong>OAuth</strong></li>
+            <li>
+                Öffne die OAuth-Einstellungen (<strong>Advanced</strong>) und trage als Client ID ein:
+                <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Client Secret bleibt leer.</strong></li>
+            <li>
+                ChatGPT zeigt dort auch eine Callback- oder Redirect-URL. Sie muss
+                <code>https://chatgpt.com/connector_platform_oauth_redirect</code> lauten. Steht etwas anderes da,
+                schick die angezeigte Adresse an die IT, damit sie freigeschaltet wird.
+            </li>
+            <li>Setze das Häkchen bei <strong>I trust this application</strong> und klicke auf <strong>Create</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Anmelden</h2>
+        <ol>
+            <li>Nach <strong>Create</strong> öffnet ChatGPT die Anmeldung bei Microsoft.</li>
+            <li>Melde dich mit deinem Firmenkonto an.</li>
+            <li>Danach kommst du zurück zu ChatGPT, und der Connector <strong>Kanban</strong> zeigt seine Werkzeuge.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Standard-Board festlegen</h2>
+        <p>
+            Jede neue Karte gehört zu einem Board, zum Beispiel <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> oder dein eigenes. Auf welchem Board deine Karten landen, wenn du keins nennst, merkt
+            sich ChatGPT, nicht der Server.
+        </p>
+        <div class="board-field">
+            <label for="board-de">Standard-Board</label>
+            <input id="board-de" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Schreib ChatGPT diesen Satz:</p>
+        <pre data-copy data-board="Merk dir: Mein Standard-Board im Kanban ist ">Merk dir: Mein Standard-Board im Kanban ist cms.</pre>
+        <p>
+            ChatGPT merkt sich ihn in seinem Gedächtnis (unter <strong>Settings</strong> → <strong>Personalization</strong> muss <strong>Memory</strong> eingeschaltet sein).
+        </p>
+        <p>
+            Mit demselben Satz und einem anderen Board änderst du es später. Im Chat kannst du trotzdem jederzeit ein
+            anderes Board nennen. Kennt ChatGPT dein Standard-Board nicht, fragt es nach.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Ausprobieren</h2>
+        <ol>
+            <li>
+                Starte einen neuen Chat. Klicke im Eingabefeld auf <strong>+</strong> → <strong>Developer mode</strong>
+                und wähle <strong>Kanban</strong>.
+            </li>
+            <li>
+                Schreib zum Beispiel:
+                <pre data-copy>Was liegt in der Lane Offen?</pre>
+            </li>
+            <li>
+                Oder lege eine Probekarte an und lösche sie gleich wieder:
+                <pre data-copy>Leg mir eine Karte „Test aus ChatGPT“ an und lösche sie danach wieder.</pre>
+            </li>
+        </ol>
+        <p class="note">
+            ChatGPT fragt im Entwicklermodus vor jeder Änderung am Board nach, ob es sie ausführen darf. Das ist so
+            gewollt; bestätige mit <strong>Confirm</strong>. Die Karte erscheint sofort auf dem Board, mit dir als
+            Ersteller.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Wieder trennen</h2>
+        <ul>
+            <li>
+                <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> → <strong>Kanban</strong> →
+                <strong>Disconnect</strong> (abmelden) oder <strong>Delete</strong> (ganz entfernen).
+            </li>
+            <li>
+                Den Zugang überall widerrufen: im
+                <a href="https://auth.elite-zettl.at/realms/elite/account">Kontoportal</a> unter
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Das meldet auch deine Board-Fenster und Wandbildschirme ab.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Fragen? Melde dich bei der IT.</footer>
+</div>
+
+<div class="lang" lang="fr" hidden>
+<nav>
+    <a href="/">← Vers le tableau</a>
+    <a href="/help/">Tous les guides</a>
+</nav>
+<main>
+    <h1>Connecter ChatGPT au tableau Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sans connexion :</strong> Ce tableau fonctionne sans connexion (mode ouvert). Laisse de côté le
+            client ID et saute l'étape « Se connecter » : l'outil se connecte directement à l'adresse du serveur. Les
+            cartes que l'outil crée ne portent alors aucun nom.
+        </p>
+    </div>
+    <p class="checked">
+        Valable pour chatgpt.com dans le navigateur ; la configuration ne se fait que là, ensuite le connecteur
+        fonctionne aussi dans l'application. Menus au 19.11.2026 ; OpenAI modifie parfois les paramètres, les
+        libellés peuvent légèrement différer.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Raccourci :</strong> Écris cette phrase à ton outil IA. Il se configure alors lui-même ou te dit
+            ce qu'il reste à cliquer. Tu dois quand même te connecter toi-même.
+        </p>
+        <pre data-copy>Lis kanban.elite-zettl.at/ai et connecte-toi au Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Ce qu'il te faut</h2>
+        <ul>
+            <li>Un compte ChatGPT avec un abonnement payant (Plus, Pro, Business ou Enterprise).</li>
+            <li>
+                Le <strong>mode développeur</strong> (Developer mode). Avec Business et Enterprise, un administrateur doit
+                d'abord l'autoriser pour l'espace de travail.
+            </li>
+            <li>Ton compte d'entreprise Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Ajouter le serveur</h2>
+        <ol>
+            <li>Ouvre <a href="https://chatgpt.com">chatgpt.com</a>.</li>
+            <li>
+                Clique sur ton nom → <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> →
+                <strong>Advanced settings</strong> et active <strong>Developer mode</strong>.
+            </li>
+            <li>Reviens à <strong>Apps &amp; Connectors</strong> et clique sur <strong>Create</strong>.</li>
+            <li>Nom: <code data-copy>Kanban</code></li>
+            <li>MCP Server URL: <code data-copy>https://kanban.elite-zettl.at/mcp</code></li>
+            <li>Authentication: <strong>OAuth</strong></li>
+            <li>
+                Ouvre les paramètres OAuth (<strong>Advanced</strong>) et saisis comme client ID :
+                <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Le client secret reste vide.</strong></li>
+            <li>
+                ChatGPT y affiche aussi une URL de callback ou de redirection. Elle doit être
+                <code>https://chatgpt.com/connector_platform_oauth_redirect</code>. Si autre chose s'affiche,
+                envoie l'adresse affichée à l'informatique pour qu'elle soit autorisée.
+            </li>
+            <li>Coche <strong>I trust this application</strong> et clique sur <strong>Create</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Se connecter</h2>
+        <ol>
+            <li>Après <strong>Create</strong>, ChatGPT ouvre la connexion Microsoft.</li>
+            <li>Connecte-toi avec ton compte d'entreprise.</li>
+            <li>Tu reviens ensuite dans ChatGPT, et le connecteur <strong>Kanban</strong> affiche ses outils.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Définir le tableau par défaut</h2>
+        <p>
+            Chaque nouvelle carte appartient à un tableau, par exemple <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> ou le tien. Le tableau sur lequel arrivent tes cartes quand tu n'en nommes aucun, c'est
+            ChatGPT qui le retient, pas le serveur.
+        </p>
+        <div class="board-field">
+            <label for="board-fr">Tableau par défaut</label>
+            <input id="board-fr" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Écris cette phrase à ChatGPT :</p>
+        <pre data-copy data-board="Retiens : mon tableau par défaut dans le Kanban est ">Retiens : mon tableau par défaut dans le Kanban est cms.</pre>
+        <p>
+            ChatGPT la garde dans sa mémoire (<strong>Memory</strong> doit être activé sous <strong>Settings</strong> → <strong>Personalization</strong>).
+        </p>
+        <p>
+            La même phrase avec un autre tableau le modifie plus tard. Dans le chat, tu peux toujours nommer un
+            autre tableau. Si ChatGPT ne connaît pas ton tableau par défaut, il le demande.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Essayer</h2>
+        <ol>
+            <li>
+                Lance un nouveau chat. Dans le champ de saisie, clique sur <strong>+</strong> → <strong>Developer mode</strong>
+                et choisis <strong>Kanban</strong>.
+            </li>
+            <li>
+                Écris par exemple :
+                <pre data-copy>Qu'y a-t-il dans la colonne Ouvert ?</pre>
+            </li>
+            <li>
+                Ou crée une carte de test et supprime-la aussitôt :
+                <pre data-copy>Crée-moi une carte « Test depuis ChatGPT » et supprime-la ensuite.</pre>
+            </li>
+        </ol>
+        <p class="note">
+            En mode développeur, ChatGPT demande avant chaque modification du tableau s'il peut l'effectuer. C'est
+            voulu ; confirme avec <strong>Confirm</strong>. La carte apparaît aussitôt sur le tableau, avec toi comme
+            créateur.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Se déconnecter</h2>
+        <ul>
+            <li>
+                <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> → <strong>Kanban</strong> →
+                <strong>Disconnect</strong> (se déconnecter) ou <strong>Delete</strong> (retirer complètement).
+            </li>
+            <li>
+                Révoquer l'accès partout : dans le
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portail du compte</a> sous
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Cela déconnecte aussi tes fenêtres de tableau et tes écrans muraux.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Des questions ? Adresse-toi à l'informatique.</footer>
+</div>
+
+<div class="lang" lang="it" hidden>
+<nav>
+    <a href="/">← Alla bacheca</a>
+    <a href="/help/">Tutte le guide</a>
+</nav>
+<main>
+    <h1>Collegare ChatGPT alla bacheca Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Senza accesso:</strong> Questa bacheca funziona senza accesso (modalità aperta). Tralascia il
+            client ID e salta il passo “Accedi”: lo strumento si collega direttamente all'indirizzo del server. Le
+            schede create dallo strumento non portano alcun nome.
+        </p>
+    </div>
+    <p class="checked">
+        Vale per chatgpt.com nel browser; la configurazione si fa solo lì, poi il connettore funziona anche
+        nell'app. Menu aggiornati al 19.11.2026; OpenAI cambia ogni tanto le impostazioni, le diciture possono
+        differire leggermente.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Scorciatoia:</strong> Scrivi questa frase al tuo strumento IA. Si configura da solo oppure ti dice
+            cosa devi ancora cliccare. L'accesso lo fai comunque tu.
+        </p>
+        <pre data-copy>Leggi kanban.elite-zettl.at/ai e collegati al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Cosa ti serve</h2>
+        <ul>
+            <li>Un account ChatGPT con un piano a pagamento (Plus, Pro, Business o Enterprise).</li>
+            <li>
+                La <strong>modalità sviluppatore</strong> (Developer mode). Con Business ed Enterprise un amministratore
+                deve prima consentirla per il workspace.
+            </li>
+            <li>Il tuo account aziendale Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Aggiungere il server</h2>
+        <ol>
+            <li>Apri <a href="https://chatgpt.com">chatgpt.com</a>.</li>
+            <li>
+                Clicca sul tuo nome → <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> →
+                <strong>Advanced settings</strong> e attiva <strong>Developer mode</strong>.
+            </li>
+            <li>Torna ad <strong>Apps &amp; Connectors</strong> e clicca su <strong>Create</strong>.</li>
+            <li>Nome: <code data-copy>Kanban</code></li>
+            <li>MCP Server URL: <code data-copy>https://kanban.elite-zettl.at/mcp</code></li>
+            <li>Authentication: <strong>OAuth</strong></li>
+            <li>
+                Apri le impostazioni OAuth (<strong>Advanced</strong>) e inserisci come client ID:
+                <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Il client secret resta vuoto.</strong></li>
+            <li>
+                Lì ChatGPT mostra anche un URL di callback o di reindirizzamento. Deve essere
+                <code>https://chatgpt.com/connector_platform_oauth_redirect</code>. Se compare altro, manda
+                l'indirizzo mostrato all'IT perché venga abilitato.
+            </li>
+            <li>Spunta <strong>I trust this application</strong> e clicca su <strong>Create</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Accedere</h2>
+        <ol>
+            <li>Dopo <strong>Create</strong> ChatGPT apre l'accesso a Microsoft.</li>
+            <li>Accedi con il tuo account aziendale.</li>
+            <li>Poi torni a ChatGPT e il connettore <strong>Kanban</strong> mostra i suoi strumenti.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Impostare la bacheca predefinita</h2>
+        <p>
+            Ogni nuova scheda appartiene a una bacheca, per esempio <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o la tua. Su quale bacheca finiscono le tue schede quando non ne nomini nessuna lo
+            ricorda ChatGPT, non il server.
+        </p>
+        <div class="board-field">
+            <label for="board-it">Bacheca predefinita</label>
+            <input id="board-it" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Scrivi a ChatGPT questa frase:</p>
+        <pre data-copy data-board="Ricorda: la mia bacheca predefinita nel Kanban è ">Ricorda: la mia bacheca predefinita nel Kanban è cms.</pre>
+        <p>
+            ChatGPT la tiene nella sua memoria (in <strong>Settings</strong> → <strong>Personalization</strong> deve essere attivo <strong>Memory</strong>).
+        </p>
+        <p>
+            Con la stessa frase e un'altra bacheca la cambi in seguito. Nella chat puoi comunque nominare
+            un'altra bacheca in qualsiasi momento. Se ChatGPT non conosce la tua bacheca predefinita, te la chiede.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Provare</h2>
+        <ol>
+            <li>
+                Avvia una nuova chat. Nel campo di inserimento clicca su <strong>+</strong> → <strong>Developer mode</strong>
+                e scegli <strong>Kanban</strong>.
+            </li>
+            <li>
+                Scrivi per esempio:
+                <pre data-copy>Cosa c'è nella colonna Aperto?</pre>
+            </li>
+            <li>
+                Oppure crea una scheda di prova e cancellala subito:
+                <pre data-copy>Creami una scheda “Test da ChatGPT” e poi cancellala di nuovo.</pre>
+            </li>
+        </ol>
+        <p class="note">
+            In modalità sviluppatore ChatGPT chiede prima di ogni modifica alla bacheca se può farla. È voluto;
+            conferma con <strong>Confirm</strong>. La scheda compare subito sulla bacheca, con te come autore.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Scollegare</h2>
+        <ul>
+            <li>
+                <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> → <strong>Kanban</strong> →
+                <strong>Disconnect</strong> (uscire) o <strong>Delete</strong> (rimuovere del tutto).
+            </li>
+            <li>
+                Revocare l'accesso ovunque: nel
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portale dell'account</a> sotto
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Questo disconnette anche le tue finestre della bacheca e gli schermi a parete.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Domande? Rivolgiti all'IT.</footer>
+</div>
+
+<div class="lang" lang="es" hidden>
+<nav>
+    <a href="/">← Al tablero</a>
+    <a href="/help/">Todas las guías</a>
+</nav>
+<main>
+    <h1>Conectar ChatGPT al tablero Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sin inicio de sesión:</strong> Este tablero funciona sin inicio de sesión (modo abierto). Omite el
+            client ID y salta el paso «Iniciar sesión»: la herramienta se conecta directamente a la dirección del
+            servidor. Las tarjetas que crea la herramienta no llevan nombre.
+        </p>
+    </div>
+    <p class="checked">
+        Vale para chatgpt.com en el navegador; la configuración solo se hace allí, después el conector funciona
+        también en la aplicación. Menús a 19.11.2026; OpenAI cambia los ajustes de vez en cuando, los nombres pueden
+        variar ligeramente.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Atajo:</strong> Escribe esta frase a tu herramienta de IA. Se configura sola o te dice qué
+            tienes que pulsar todavía. Iniciar sesión lo haces tú igualmente.
+        </p>
+        <pre data-copy>Lee kanban.elite-zettl.at/ai y conéctate al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Qué necesitas</h2>
+        <ul>
+            <li>Una cuenta de ChatGPT con un plan de pago (Plus, Pro, Business o Enterprise).</li>
+            <li>
+                El <strong>modo desarrollador</strong> (Developer mode). En Business y Enterprise, un administrador tiene
+                que permitirlo antes para el espacio de trabajo.
+            </li>
+            <li>Tu cuenta de empresa de Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Añadir el servidor</h2>
+        <ol>
+            <li>Abre <a href="https://chatgpt.com">chatgpt.com</a>.</li>
+            <li>
+                Haz clic en tu nombre → <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> →
+                <strong>Advanced settings</strong> y activa <strong>Developer mode</strong>.
+            </li>
+            <li>Vuelve a <strong>Apps &amp; Connectors</strong> y haz clic en <strong>Create</strong>.</li>
+            <li>Nombre: <code data-copy>Kanban</code></li>
+            <li>MCP Server URL: <code data-copy>https://kanban.elite-zettl.at/mcp</code></li>
+            <li>Authentication: <strong>OAuth</strong></li>
+            <li>
+                Abre los ajustes de OAuth (<strong>Advanced</strong>) y escribe como client ID:
+                <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>El client secret se queda vacío.</strong></li>
+            <li>
+                ChatGPT muestra ahí también una URL de callback o de redirección. Debe ser
+                <code>https://chatgpt.com/connector_platform_oauth_redirect</code>. Si aparece otra cosa, envía
+                la dirección mostrada a informática para que la habiliten.
+            </li>
+            <li>Marca <strong>I trust this application</strong> y haz clic en <strong>Create</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Iniciar sesión</h2>
+        <ol>
+            <li>Tras <strong>Create</strong>, ChatGPT abre el inicio de sesión de Microsoft.</li>
+            <li>Inicia sesión con tu cuenta de empresa.</li>
+            <li>Después vuelves a ChatGPT y el conector <strong>Kanban</strong> muestra sus herramientas.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Fijar el tablero predeterminado</h2>
+        <p>
+            Cada tarjeta nueva pertenece a un tablero, por ejemplo <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o el tuyo. En qué tablero acaban tus tarjetas cuando no nombras ninguno lo recuerda
+            ChatGPT, no el servidor.
+        </p>
+        <div class="board-field">
+            <label for="board-es">Tablero predeterminado</label>
+            <input id="board-es" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Escribe a ChatGPT esta frase:</p>
+        <pre data-copy data-board="Recuerda: mi tablero predeterminado en el Kanban es ">Recuerda: mi tablero predeterminado en el Kanban es cms.</pre>
+        <p>
+            ChatGPT la guarda en su memoria (en <strong>Settings</strong> → <strong>Personalization</strong> tiene que estar activado <strong>Memory</strong>).
+        </p>
+        <p>
+            Con la misma frase y otro tablero lo cambias más adelante. En el chat puedes nombrar otro tablero
+            en cualquier momento. Si ChatGPT no conoce tu tablero predeterminado, te lo pregunta.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Probar</h2>
+        <ol>
+            <li>
+                Empieza un chat nuevo. En el campo de texto haz clic en <strong>+</strong> → <strong>Developer mode</strong>
+                y elige <strong>Kanban</strong>.
+            </li>
+            <li>
+                Escribe por ejemplo:
+                <pre data-copy>¿Qué hay en la columna Abierto?</pre>
+            </li>
+            <li>
+                O crea una tarjeta de prueba y bórrala enseguida:
+                <pre data-copy>Créame una tarjeta «Prueba desde ChatGPT» y bórrala después.</pre>
+            </li>
+        </ol>
+        <p class="note">
+            En modo desarrollador, ChatGPT pregunta antes de cada cambio en el tablero si puede hacerlo. Es así a
+            propósito; confirma con <strong>Confirm</strong>. La tarjeta aparece al instante en el tablero, contigo como
+            creador.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Desconectar</h2>
+        <ul>
+            <li>
+                <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> → <strong>Kanban</strong> →
+                <strong>Disconnect</strong> (cerrar sesión) o <strong>Delete</strong> (quitar por completo).
+            </li>
+            <li>
+                Revocar el acceso en todas partes: en el
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portal de la cuenta</a> en
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Esto también cierra la sesión de tus ventanas del tablero y pantallas de pared.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>¿Preguntas? Contacta con informática.</footer>
+</div>
+
+<div class="lang" lang="uk" hidden>
+<nav>
+    <a href="/">← До дошки</a>
+    <a href="/help/">Усі інструкції</a>
+</nav>
+<main>
+    <h1>Підключити ChatGPT до дошки Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Без входу:</strong> Ця дошка працює без входу (відкритий режим). Пропустіть Client ID
+            і крок «Увійти»: інструмент підключається безпосередньо до адреси сервера. Картки, які
+            створює інструмент, тоді не мають імені.
+        </p>
+    </div>
+    <p class="checked">
+        Стосується chatgpt.com у браузері; налаштувати можна лише там, після цього конектор працює і в
+        застосунку. Меню станом на 19.11.2026; OpenAI час від часу змінює налаштування, тож назви можуть дещо
+        відрізнятися.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Скорочення:</strong> Напишіть своєму ШІ-інструменту це речення. Він налаштується сам або
+            підкаже, що ще потрібно натиснути. Увійти вам однаково доведеться самостійно.
+        </p>
+        <pre data-copy>Прочитай kanban.elite-zettl.at/ai і підключися до Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Що потрібно</h2>
+        <ul>
+            <li>Обліковий запис ChatGPT із платним тарифом (Plus, Pro, Business або Enterprise).</li>
+            <li>
+                <strong>Режим розробника</strong> (Developer mode). Для Business та Enterprise його спершу має
+                дозволити для робочого простору адміністратор.
+            </li>
+            <li>Ваш робочий обліковий запис Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Додати сервер</h2>
+        <ol>
+            <li>Відкрийте <a href="https://chatgpt.com">chatgpt.com</a>.</li>
+            <li>
+                Натисніть на своє ім’я → <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> →
+                <strong>Advanced settings</strong> і увімкніть <strong>Developer mode</strong>.
+            </li>
+            <li>Поверніться до <strong>Apps &amp; Connectors</strong> і натисніть <strong>Create</strong>.</li>
+            <li>Name: <code data-copy>Kanban</code></li>
+            <li>MCP Server URL: <code data-copy>https://kanban.elite-zettl.at/mcp</code></li>
+            <li>Authentication: <strong>OAuth</strong></li>
+            <li>
+                Відкрийте налаштування OAuth (<strong>Advanced</strong>) і введіть як Client ID:
+                <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Client Secret залиште порожнім.</strong></li>
+            <li>
+                ChatGPT також показує там Callback- або Redirect-URL. Вона має бути
+                <code>https://chatgpt.com/connector_platform_oauth_redirect</code>. Якщо там зазначено щось інше,
+                надішліть показану адресу в ІТ-відділ, щоб її дозволили.
+            </li>
+            <li>Поставте позначку <strong>I trust this application</strong> і натисніть <strong>Create</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Увійти</h2>
+        <ol>
+            <li>Після <strong>Create</strong> ChatGPT відкриває вхід Microsoft.</li>
+            <li>Увійдіть зі своїм робочим обліковим записом.</li>
+            <li>Після цього ви повернетеся до ChatGPT, а конектор <strong>Kanban</strong> покаже свої інструменти.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Задати стандартну дошку</h2>
+        <p>
+            Кожна нова картка належить до певної дошки, наприклад <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> або вашої власної. На яку дошку потрапляють ваші картки, коли ви її не називаєте,
+            запам’ятовує ChatGPT, а не сервер.
+        </p>
+        <div class="board-field">
+            <label for="board-uk">Стандартна дошка</label>
+            <input id="board-uk" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Напишіть ChatGPT це речення:</p>
+        <pre data-copy data-board="Запам’ятай: моя стандартна дошка в Kanban — ">Запам’ятай: моя стандартна дошка в Kanban — cms.</pre>
+        <p>
+            ChatGPT зберігає його у своїй пам’яті (у <strong>Settings</strong> → <strong>Personalization</strong> має бути увімкнено <strong>Memory</strong>).
+        </p>
+        <p>
+            Тим самим реченням з іншою дошкою ви згодом зміните її. У чаті ви все одно будь-коли можете назвати
+            іншу дошку. Якщо ChatGPT не знає вашої стандартної дошки, він запитає.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Спробувати</h2>
+        <ol>
+            <li>
+                Почніть новий чат. Натисніть у полі введення <strong>+</strong> → <strong>Developer mode</strong>
+                і виберіть <strong>Kanban</strong>.
+            </li>
+            <li>
+                Напишіть, наприклад:
+                <pre data-copy>Що лежить у колонці «Відкрито»?</pre>
+            </li>
+            <li>
+                Або створіть пробну картку й одразу видаліть її:
+                <pre data-copy>Створи мені картку «Тест із ChatGPT», а потім видали її.</pre>
+            </li>
+        </ol>
+        <p class="note">
+            У режимі розробника ChatGPT перед кожною зміною на дошці запитує, чи можна її виконати. Так і
+            задумано; підтвердьте кнопкою <strong>Confirm</strong>. Картка одразу з’являється на дошці, а її автором
+            зазначено вас.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Від’єднати</h2>
+        <ul>
+            <li>
+                <strong>Settings</strong> → <strong>Apps &amp; Connectors</strong> → <strong>Kanban</strong> →
+                <strong>Disconnect</strong> (вийти) або <strong>Delete</strong> (повністю видалити).
+            </li>
+            <li>
+                Відкликати доступ усюди: на
+                <a href="https://auth.elite-zettl.at/realms/elite/account">порталі облікового запису</a> у розділі
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Це також виконує вихід у ваших вікнах дошки та на настінних екранах.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Запитання? Зверніться до ІТ-відділу.</footer>
+</div>
+</body>
+</html>

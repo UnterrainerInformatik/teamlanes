@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Connect GitHub Copilot (VS Code) to the Kanban board</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/help/help.css">
+    <script src="/language.js"></script>
+    <script src="/help/help.js" defer></script>
+</head>
+<body>
+<div class="lang" lang="en">
+<nav>
+    <a href="/">← To the board</a>
+    <a href="/help/">All guides</a>
+</nav>
+<main>
+    <h1>Connect GitHub Copilot (VS Code) to the Kanban board</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Without sign-in:</strong> This board runs without sign-in (open mode). Leave out the client ID
+            and skip the step “Sign in”: the tool connects straight to the server address. Cards the tool creates then
+            carry no name.
+        </p>
+    </div>
+    <p class="checked">
+        Menus as of 19.11.2026. The dialogs depend on the VS Code version and may differ slightly.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Shortcut:</strong> Give your AI tool this sentence. It then sets itself up or tells you what you
+            still have to click. You still sign in yourself.
+        </p>
+        <pre data-copy>Read kanban.elite-zettl.at/ai and connect to the Kanban</pre>
+    </div>
+
+    <section>
+        <h2>What you need</h2>
+        <ul>
+            <li>Visual Studio Code with GitHub Copilot, signed in with your GitHub account.</li>
+            <li>
+                The Copilot setting for MCP servers must be allowed (with Copilot Business and Enterprise the
+                administrator of the GitHub organisation decides).
+            </li>
+            <li>Your company account at Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Add the server</h2>
+        <ol>
+            <li>
+                Press <strong>Ctrl+Shift+P</strong> and choose <strong>MCP: Open User Configuration</strong>.
+            </li>
+            <li>
+                The file <code>mcp.json</code> opens. If it is empty, replace its content with:
+                <pre data-copy>{
+  "servers": {
+    "kanban": {
+      "type": "http",
+      "url": "https://kanban.elite-zettl.at/mcp"
+    }
+  }
+}</pre>
+                If other servers are already in it, only add the entry <code>"kanban": { … }</code> under
+                <code>"servers"</code>.
+            </li>
+            <li>Save the file with <strong>Ctrl+S</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Sign in</h2>
+        <ol>
+            <li>In <code>mcp.json</code>, click <strong>Start</strong> above the entry <strong>kanban</strong>.</li>
+            <li>
+                VS Code asks for a client ID. Enter: <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>The client secret stays empty</strong>, just confirm with Enter.</li>
+            <li>
+                Allow VS Code to open the sign-in page. Sign in in the browser with your company account at
+                Microsoft and then return to VS Code.
+            </li>
+            <li>Above the entry it now says <strong>Running</strong> and the number of tools.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Set the default board</h2>
+        <p>
+            Every new card belongs to a board, for example <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> or your own. Which board your cards land on when you name none is remembered by
+            Copilot, not by the server.
+        </p>
+        <div class="board-field">
+            <label for="board-en">Default board</label>
+            <input id="board-en" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Give Copilot this sentence:</p>
+        <pre data-copy data-board="Remember: my default board in the Kanban is ">Remember: my default board in the Kanban is cms.</pre>
+        <p>
+            Copilot remembers nothing beyond a chat. So create an instructions file in your user profile with <strong>Ctrl+Shift+P</strong> → <strong>Chat: New Instructions File</strong> and write the sentence into it.
+        </p>
+        <p>
+            The same sentence with another board changes it later. In the chat you can still name another board
+            at any time. If Copilot does not know your default board, it asks.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Try it</h2>
+        <ol>
+            <li>Open Copilot Chat and switch from <strong>Ask</strong> to <strong>Agent</strong> at the bottom.</li>
+            <li>
+                Write, for example:
+                <pre data-copy>What is in the lane Open?</pre>
+            </li>
+            <li>
+                Or create a test card and delete it right away:
+                <pre data-copy>Create a card “Test from Copilot” for me and delete it again afterwards.</pre>
+            </li>
+        </ol>
+        <p>
+            Copilot asks before every tool whether it may run it; confirm with <strong>Continue</strong>.
+            The card appears on the board at once, with you as its creator.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Disconnect again</h2>
+        <ul>
+            <li>
+                Only sign out: bottom left on <strong>Accounts</strong> (person icon) → <strong>kanban</strong>
+                → <strong>Sign out</strong>.
+            </li>
+            <li>Remove the server completely: delete the entry <code>"kanban"</code> from <code>mcp.json</code>.</li>
+            <li>
+                Revoke the access everywhere: in the
+                <a href="https://auth.elite-zettl.at/realms/elite/account">account portal</a> under
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                This also signs out your board windows and wall screens.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Questions? Contact IT.</footer>
+</div>
+
+<div class="lang" lang="de" hidden>
+<nav>
+    <a href="/">← Zum Board</a>
+    <a href="/help/">Alle Anleitungen</a>
+</nav>
+<main>
+    <h1>GitHub Copilot (VS Code) mit dem Kanban-Board verbinden</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Ohne Anmeldung:</strong> Dieses Board läuft ohne Anmeldung (offener Modus). Lass die Client ID
+            weg und überspring den Schritt „Anmelden“: das Tool verbindet sich direkt mit der Server-Adresse. Karten,
+            die das Tool anlegt, tragen dann keinen Namen.
+        </p>
+    </div>
+    <p class="checked">
+        Menüs Stand 19.11.2026. Die Dialoge hängen von der VS-Code-Version ab und können leicht abweichen.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Abkürzung:</strong> Schreib deinem KI-Tool diesen Satz. Es richtet sich dann selbst ein oder
+            sagt dir, was du noch klicken musst. Anmelden musst du dich trotzdem selbst.
+        </p>
+        <pre data-copy>Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Was du brauchst</h2>
+        <ul>
+            <li>Visual Studio Code mit GitHub Copilot, angemeldet mit deinem GitHub-Konto.</li>
+            <li>
+                Die Copilot-Einstellung für MCP-Server muss erlaubt sein (bei Copilot Business und Enterprise
+                entscheidet das der Administrator der GitHub-Organisation).
+            </li>
+            <li>Dein Firmenkonto bei Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Server hinzufügen</h2>
+        <ol>
+            <li>
+                Drücke <strong>Strg+Umschalt+P</strong> und wähle <strong>MCP: Open User Configuration</strong>.
+            </li>
+            <li>
+                Die Datei <code>mcp.json</code> öffnet sich. Ist sie leer, ersetze den Inhalt durch:
+                <pre data-copy>{
+  "servers": {
+    "kanban": {
+      "type": "http",
+      "url": "https://kanban.elite-zettl.at/mcp"
+    }
+  }
+}</pre>
+                Stehen schon andere Server darin, füge nur den Eintrag <code>"kanban": { … }</code> unter
+                <code>"servers"</code> hinzu.
+            </li>
+            <li>Speichere die Datei mit <strong>Strg+S</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Anmelden</h2>
+        <ol>
+            <li>Klicke in <code>mcp.json</code> über dem Eintrag <strong>kanban</strong> auf <strong>Start</strong>.</li>
+            <li>
+                VS Code fragt nach einer Client-ID. Gib ein: <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Das Client-Secret bleibt leer</strong>, bestätige einfach mit Enter.</li>
+            <li>
+                Erlaube VS Code, die Anmeldeseite zu öffnen. Melde dich im Browser mit deinem Firmenkonto bei
+                Microsoft an und kehre danach zu VS Code zurück.
+            </li>
+            <li>Über dem Eintrag steht jetzt <strong>Running</strong> und die Zahl der Werkzeuge.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Standard-Board festlegen</h2>
+        <p>
+            Jede neue Karte gehört zu einem Board, zum Beispiel <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> oder dein eigenes. Auf welchem Board deine Karten landen, wenn du keins nennst, merkt
+            sich Copilot, nicht der Server.
+        </p>
+        <div class="board-field">
+            <label for="board-de">Standard-Board</label>
+            <input id="board-de" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Schreib Copilot diesen Satz:</p>
+        <pre data-copy data-board="Merk dir: Mein Standard-Board im Kanban ist ">Merk dir: Mein Standard-Board im Kanban ist cms.</pre>
+        <p>
+            Copilot merkt sich nichts über einen Chat hinaus. Leg deshalb mit <strong>Strg+Shift+P</strong> → <strong>Chat: New Instructions File</strong> eine Anweisungsdatei in deinem Benutzerprofil an und schreib den Satz hinein.
+        </p>
+        <p>
+            Mit demselben Satz und einem anderen Board änderst du es später. Im Chat kannst du trotzdem jederzeit ein
+            anderes Board nennen. Kennt Copilot dein Standard-Board nicht, fragt es nach.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Ausprobieren</h2>
+        <ol>
+            <li>Öffne den Copilot-Chat und stelle unten von <strong>Ask</strong> auf <strong>Agent</strong> um.</li>
+            <li>
+                Schreib zum Beispiel:
+                <pre data-copy>Was liegt in der Lane Offen?</pre>
+            </li>
+            <li>
+                Oder lege eine Probekarte an und lösche sie gleich wieder:
+                <pre data-copy>Leg mir eine Karte „Test aus Copilot“ an und lösche sie danach wieder.</pre>
+            </li>
+        </ol>
+        <p>
+            Copilot fragt vor jedem Werkzeug, ob es das ausführen darf; bestätige mit <strong>Continue</strong>.
+            Die Karte erscheint sofort auf dem Board, mit dir als Ersteller.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Wieder trennen</h2>
+        <ul>
+            <li>
+                Nur abmelden: unten links auf <strong>Accounts</strong> (Personensymbol) → <strong>kanban</strong>
+                → <strong>Sign out</strong>.
+            </li>
+            <li>Den Server ganz entfernen: den Eintrag <code>"kanban"</code> aus <code>mcp.json</code> löschen.</li>
+            <li>
+                Den Zugang überall widerrufen: im
+                <a href="https://auth.elite-zettl.at/realms/elite/account">Kontoportal</a> unter
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Das meldet auch deine Board-Fenster und Wandbildschirme ab.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Fragen? Melde dich bei der IT.</footer>
+</div>
+
+<div class="lang" lang="fr" hidden>
+<nav>
+    <a href="/">← Vers le tableau</a>
+    <a href="/help/">Tous les guides</a>
+</nav>
+<main>
+    <h1>Connecter GitHub Copilot (VS Code) au tableau Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sans connexion :</strong> Ce tableau fonctionne sans connexion (mode ouvert). Laisse de côté le
+            client ID et saute l'étape « Se connecter » : l'outil se connecte directement à l'adresse du serveur. Les
+            cartes que l'outil crée ne portent alors aucun nom.
+        </p>
+    </div>
+    <p class="checked">
+        Menus au 19.11.2026. Les dialogues dépendent de la version de VS Code et peuvent légèrement différer.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Raccourci :</strong> Écris cette phrase à ton outil IA. Il se configure alors lui-même ou te dit
+            ce qu'il reste à cliquer. Tu dois quand même te connecter toi-même.
+        </p>
+        <pre data-copy>Lis kanban.elite-zettl.at/ai et connecte-toi au Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Ce qu'il te faut</h2>
+        <ul>
+            <li>Visual Studio Code avec GitHub Copilot, connecté avec ton compte GitHub.</li>
+            <li>
+                Le paramètre Copilot pour les serveurs MCP doit être autorisé (avec Copilot Business et Enterprise,
+                c'est l'administrateur de l'organisation GitHub qui décide).
+            </li>
+            <li>Ton compte d'entreprise Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Ajouter le serveur</h2>
+        <ol>
+            <li>
+                Appuie sur <strong>Ctrl+Maj+P</strong> et choisis <strong>MCP: Open User Configuration</strong>.
+            </li>
+            <li>
+                Le fichier <code>mcp.json</code> s'ouvre. S'il est vide, remplace son contenu par :
+                <pre data-copy>{
+  "servers": {
+    "kanban": {
+      "type": "http",
+      "url": "https://kanban.elite-zettl.at/mcp"
+    }
+  }
+}</pre>
+                S'il contient déjà d'autres serveurs, ajoute seulement l'entrée <code>"kanban": { … }</code> sous
+                <code>"servers"</code>.
+            </li>
+            <li>Enregistre le fichier avec <strong>Ctrl+S</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Se connecter</h2>
+        <ol>
+            <li>Dans <code>mcp.json</code>, clique sur <strong>Start</strong> au-dessus de l'entrée <strong>kanban</strong>.</li>
+            <li>
+                VS Code demande un client ID. Saisis : <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Le client secret reste vide</strong>, confirme simplement avec Entrée.</li>
+            <li>
+                Autorise VS Code à ouvrir la page de connexion. Connecte-toi dans le navigateur avec ton compte
+                d'entreprise Microsoft, puis reviens dans VS Code.
+            </li>
+            <li>Au-dessus de l'entrée s'affichent maintenant <strong>Running</strong> et le nombre d'outils.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Définir le tableau par défaut</h2>
+        <p>
+            Chaque nouvelle carte appartient à un tableau, par exemple <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> ou le tien. Le tableau sur lequel arrivent tes cartes quand tu n'en nommes aucun, c'est
+            Copilot qui le retient, pas le serveur.
+        </p>
+        <div class="board-field">
+            <label for="board-fr">Tableau par défaut</label>
+            <input id="board-fr" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Écris cette phrase à Copilot :</p>
+        <pre data-copy data-board="Retiens : mon tableau par défaut dans le Kanban est ">Retiens : mon tableau par défaut dans le Kanban est cms.</pre>
+        <p>
+            Copilot ne retient rien au-delà d'un chat. Crée donc un fichier d'instructions dans ton profil utilisateur avec <strong>Ctrl+Maj+P</strong> → <strong>Chat: New Instructions File</strong> et écris-y la phrase.
+        </p>
+        <p>
+            La même phrase avec un autre tableau le modifie plus tard. Dans le chat, tu peux toujours nommer un
+            autre tableau. Si Copilot ne connaît pas ton tableau par défaut, il le demande.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Essayer</h2>
+        <ol>
+            <li>Ouvre Copilot Chat et passe en bas de <strong>Ask</strong> à <strong>Agent</strong>.</li>
+            <li>
+                Écris par exemple :
+                <pre data-copy>Qu'y a-t-il dans la colonne Ouvert ?</pre>
+            </li>
+            <li>
+                Ou crée une carte de test et supprime-la aussitôt :
+                <pre data-copy>Crée-moi une carte « Test depuis Copilot » et supprime-la ensuite.</pre>
+            </li>
+        </ol>
+        <p>
+            Copilot demande avant chaque outil s'il peut l'exécuter ; confirme avec <strong>Continue</strong>.
+            La carte apparaît aussitôt sur le tableau, avec toi comme créateur.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Se déconnecter</h2>
+        <ul>
+            <li>
+                Se déconnecter seulement : en bas à gauche sur <strong>Accounts</strong> (icône de personne) → <strong>kanban</strong>
+                → <strong>Sign out</strong>.
+            </li>
+            <li>Retirer complètement le serveur : supprime l'entrée <code>"kanban"</code> de <code>mcp.json</code>.</li>
+            <li>
+                Révoquer l'accès partout : dans le
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portail du compte</a> sous
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Cela déconnecte aussi tes fenêtres de tableau et tes écrans muraux.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Des questions ? Adresse-toi à l'informatique.</footer>
+</div>
+
+<div class="lang" lang="it" hidden>
+<nav>
+    <a href="/">← Alla bacheca</a>
+    <a href="/help/">Tutte le guide</a>
+</nav>
+<main>
+    <h1>Collegare GitHub Copilot (VS Code) alla bacheca Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Senza accesso:</strong> Questa bacheca funziona senza accesso (modalità aperta). Tralascia il
+            client ID e salta il passo “Accedi”: lo strumento si collega direttamente all'indirizzo del server. Le
+            schede create dallo strumento non portano alcun nome.
+        </p>
+    </div>
+    <p class="checked">
+        Menu aggiornati al 19.11.2026. Le finestre di dialogo dipendono dalla versione di VS Code e possono differire leggermente.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Scorciatoia:</strong> Scrivi questa frase al tuo strumento IA. Si configura da solo oppure ti dice
+            cosa devi ancora cliccare. L'accesso lo fai comunque tu.
+        </p>
+        <pre data-copy>Leggi kanban.elite-zettl.at/ai e collegati al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Cosa ti serve</h2>
+        <ul>
+            <li>Visual Studio Code con GitHub Copilot, con accesso tramite il tuo account GitHub.</li>
+            <li>
+                L'impostazione di Copilot per i server MCP deve essere consentita (con Copilot Business ed Enterprise
+                decide l'amministratore dell'organizzazione GitHub).
+            </li>
+            <li>Il tuo account aziendale Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Aggiungere il server</h2>
+        <ol>
+            <li>
+                Premi <strong>Ctrl+Maiusc+P</strong> e scegli <strong>MCP: Open User Configuration</strong>.
+            </li>
+            <li>
+                Si apre il file <code>mcp.json</code>. Se è vuoto, sostituisci il contenuto con:
+                <pre data-copy>{
+  "servers": {
+    "kanban": {
+      "type": "http",
+      "url": "https://kanban.elite-zettl.at/mcp"
+    }
+  }
+}</pre>
+                Se contiene già altri server, aggiungi solo la voce <code>"kanban": { … }</code> sotto
+                <code>"servers"</code>.
+            </li>
+            <li>Salva il file con <strong>Ctrl+S</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Accedere</h2>
+        <ol>
+            <li>In <code>mcp.json</code> clicca su <strong>Start</strong> sopra la voce <strong>kanban</strong>.</li>
+            <li>
+                VS Code chiede un client ID. Inserisci: <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Il client secret resta vuoto</strong>, conferma semplicemente con Invio.</li>
+            <li>
+                Consenti a VS Code di aprire la pagina di accesso. Accedi nel browser con il tuo account aziendale
+                Microsoft e poi torna in VS Code.
+            </li>
+            <li>Sopra la voce ora compaiono <strong>Running</strong> e il numero di strumenti.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Impostare la bacheca predefinita</h2>
+        <p>
+            Ogni nuova scheda appartiene a una bacheca, per esempio <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o la tua. Su quale bacheca finiscono le tue schede quando non ne nomini nessuna lo
+            ricorda Copilot, non il server.
+        </p>
+        <div class="board-field">
+            <label for="board-it">Bacheca predefinita</label>
+            <input id="board-it" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Scrivi a Copilot questa frase:</p>
+        <pre data-copy data-board="Ricorda: la mia bacheca predefinita nel Kanban è ">Ricorda: la mia bacheca predefinita nel Kanban è cms.</pre>
+        <p>
+            Copilot non ricorda nulla oltre una chat. Crea quindi un file di istruzioni nel tuo profilo utente con <strong>Ctrl+Maiusc+P</strong> → <strong>Chat: New Instructions File</strong> e scrivici la frase.
+        </p>
+        <p>
+            Con la stessa frase e un'altra bacheca la cambi in seguito. Nella chat puoi comunque nominare
+            un'altra bacheca in qualsiasi momento. Se Copilot non conosce la tua bacheca predefinita, te la chiede.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Provare</h2>
+        <ol>
+            <li>Apri Copilot Chat e in basso passa da <strong>Ask</strong> ad <strong>Agent</strong>.</li>
+            <li>
+                Scrivi per esempio:
+                <pre data-copy>Cosa c'è nella colonna Aperto?</pre>
+            </li>
+            <li>
+                Oppure crea una scheda di prova e cancellala subito:
+                <pre data-copy>Creami una scheda “Test da Copilot” e poi cancellala di nuovo.</pre>
+            </li>
+        </ol>
+        <p>
+            Copilot chiede prima di ogni strumento se può eseguirlo; conferma con <strong>Continue</strong>.
+            La scheda compare subito sulla bacheca, con te come autore.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Scollegare</h2>
+        <ul>
+            <li>
+                Solo uscire: in basso a sinistra su <strong>Accounts</strong> (icona della persona) → <strong>kanban</strong>
+                → <strong>Sign out</strong>.
+            </li>
+            <li>Rimuovere del tutto il server: cancella la voce <code>"kanban"</code> da <code>mcp.json</code>.</li>
+            <li>
+                Revocare l'accesso ovunque: nel
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portale dell'account</a> sotto
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Questo disconnette anche le tue finestre della bacheca e gli schermi a parete.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Domande? Rivolgiti all'IT.</footer>
+</div>
+
+<div class="lang" lang="es" hidden>
+<nav>
+    <a href="/">← Al tablero</a>
+    <a href="/help/">Todas las guías</a>
+</nav>
+<main>
+    <h1>Conectar GitHub Copilot (VS Code) al tablero Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sin inicio de sesión:</strong> Este tablero funciona sin inicio de sesión (modo abierto). Omite el
+            client ID y salta el paso «Iniciar sesión»: la herramienta se conecta directamente a la dirección del
+            servidor. Las tarjetas que crea la herramienta no llevan nombre.
+        </p>
+    </div>
+    <p class="checked">
+        Menús a 19.11.2026. Los diálogos dependen de la versión de VS Code y pueden variar ligeramente.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Atajo:</strong> Escribe esta frase a tu herramienta de IA. Se configura sola o te dice qué
+            tienes que pulsar todavía. Iniciar sesión lo haces tú igualmente.
+        </p>
+        <pre data-copy>Lee kanban.elite-zettl.at/ai y conéctate al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Qué necesitas</h2>
+        <ul>
+            <li>Visual Studio Code con GitHub Copilot, con la sesión iniciada en tu cuenta de GitHub.</li>
+            <li>
+                El ajuste de Copilot para servidores MCP debe estar permitido (en Copilot Business y Enterprise lo
+                decide el administrador de la organización de GitHub).
+            </li>
+            <li>Tu cuenta de empresa de Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Añadir el servidor</h2>
+        <ol>
+            <li>
+                Pulsa <strong>Ctrl+Mayús+P</strong> y elige <strong>MCP: Open User Configuration</strong>.
+            </li>
+            <li>
+                Se abre el archivo <code>mcp.json</code>. Si está vacío, sustituye su contenido por:
+                <pre data-copy>{
+  "servers": {
+    "kanban": {
+      "type": "http",
+      "url": "https://kanban.elite-zettl.at/mcp"
+    }
+  }
+}</pre>
+                Si ya contiene otros servidores, añade solo la entrada <code>"kanban": { … }</code> bajo
+                <code>"servers"</code>.
+            </li>
+            <li>Guarda el archivo con <strong>Ctrl+S</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Iniciar sesión</h2>
+        <ol>
+            <li>En <code>mcp.json</code>, haz clic en <strong>Start</strong> encima de la entrada <strong>kanban</strong>.</li>
+            <li>
+                VS Code pide un client ID. Escribe: <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>El client secret se queda vacío</strong>, confirma simplemente con Intro.</li>
+            <li>
+                Permite que VS Code abra la página de inicio de sesión. Inicia sesión en el navegador con tu cuenta
+                de empresa de Microsoft y vuelve después a VS Code.
+            </li>
+            <li>Encima de la entrada aparecen ahora <strong>Running</strong> y el número de herramientas.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Fijar el tablero predeterminado</h2>
+        <p>
+            Cada tarjeta nueva pertenece a un tablero, por ejemplo <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o el tuyo. En qué tablero acaban tus tarjetas cuando no nombras ninguno lo recuerda
+            Copilot, no el servidor.
+        </p>
+        <div class="board-field">
+            <label for="board-es">Tablero predeterminado</label>
+            <input id="board-es" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Escribe a Copilot esta frase:</p>
+        <pre data-copy data-board="Recuerda: mi tablero predeterminado en el Kanban es ">Recuerda: mi tablero predeterminado en el Kanban es cms.</pre>
+        <p>
+            Copilot no recuerda nada más allá de un chat. Por eso, crea un archivo de instrucciones en tu perfil de usuario con <strong>Ctrl+Mayús+P</strong> → <strong>Chat: New Instructions File</strong> y escribe en él la frase.
+        </p>
+        <p>
+            Con la misma frase y otro tablero lo cambias más adelante. En el chat puedes nombrar otro tablero
+            en cualquier momento. Si Copilot no conoce tu tablero predeterminado, te lo pregunta.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Probar</h2>
+        <ol>
+            <li>Abre Copilot Chat y cambia abajo de <strong>Ask</strong> a <strong>Agent</strong>.</li>
+            <li>
+                Escribe por ejemplo:
+                <pre data-copy>¿Qué hay en la columna Abierto?</pre>
+            </li>
+            <li>
+                O crea una tarjeta de prueba y bórrala enseguida:
+                <pre data-copy>Créame una tarjeta «Prueba desde Copilot» y bórrala después.</pre>
+            </li>
+        </ol>
+        <p>
+            Copilot pregunta antes de cada herramienta si puede ejecutarla; confirma con <strong>Continue</strong>.
+            La tarjeta aparece al instante en el tablero, contigo como creador.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Desconectar</h2>
+        <ul>
+            <li>
+                Solo cerrar sesión: abajo a la izquierda en <strong>Accounts</strong> (icono de persona) → <strong>kanban</strong>
+                → <strong>Sign out</strong>.
+            </li>
+            <li>Quitar el servidor por completo: borra la entrada <code>"kanban"</code> de <code>mcp.json</code>.</li>
+            <li>
+                Revocar el acceso en todas partes: en el
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portal de la cuenta</a> en
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Esto también cierra la sesión de tus ventanas del tablero y pantallas de pared.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>¿Preguntas? Contacta con informática.</footer>
+</div>
+
+<div class="lang" lang="uk" hidden>
+<nav>
+    <a href="/">← До дошки</a>
+    <a href="/help/">Усі інструкції</a>
+</nav>
+<main>
+    <h1>Підключити GitHub Copilot (VS Code) до дошки Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Без входу:</strong> Ця дошка працює без входу (відкритий режим). Не вказуйте Client ID
+            і пропустіть крок «Увійти»: інструмент підключається безпосередньо до адреси сервера. Картки,
+            які створює інструмент, тоді не матимуть імені.
+        </p>
+    </div>
+    <p class="checked">
+        Меню станом на 19.11.2026. Діалоги залежать від версії VS Code і можуть дещо відрізнятися.
+    </p>
+    <div class="note shortcut">
+        <p>
+            <strong>Скорочення:</strong> Надішліть своєму ШІ-інструменту це речення. Він налаштується сам або
+            підкаже, що вам ще потрібно натиснути. Увійти вам однаково доведеться самостійно.
+        </p>
+        <pre data-copy>Прочитай kanban.elite-zettl.at/ai і підключися до Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Що потрібно</h2>
+        <ul>
+            <li>Visual Studio Code з GitHub Copilot, у який ви увійшли зі своїм обліковим записом GitHub.</li>
+            <li>
+                Налаштування Copilot для MCP-серверів має бути дозволене (у Copilot Business і Enterprise
+                це вирішує адміністратор організації GitHub).
+            </li>
+            <li>Ваш робочий обліковий запис Microsoft.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Додати сервер</h2>
+        <ol>
+            <li>
+                Натисніть <strong>Ctrl+Shift+P</strong> і виберіть <strong>MCP: Open User Configuration</strong>.
+            </li>
+            <li>
+                Відкриється файл <code>mcp.json</code>. Якщо він порожній, замініть його вміст на:
+                <pre data-copy>{
+  "servers": {
+    "kanban": {
+      "type": "http",
+      "url": "https://kanban.elite-zettl.at/mcp"
+    }
+  }
+}</pre>
+                Якщо в ньому вже є інші сервери, додайте лише запис <code>"kanban": { … }</code> у розділ
+                <code>"servers"</code>.
+            </li>
+            <li>Збережіть файл за допомогою <strong>Ctrl+S</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Увійти</h2>
+        <ol>
+            <li>У <code>mcp.json</code> над записом <strong>kanban</strong> натисніть <strong>Start</strong>.</li>
+            <li>
+                VS Code запитає Client ID. Введіть: <code data-copy>cms-kanban</code>
+            </li>
+            <li><strong>Client Secret залиште порожнім</strong>, просто підтвердьте клавішею Enter.</li>
+            <li>
+                Дозвольте VS Code відкрити сторінку входу. Увійдіть у браузері зі своїм робочим обліковим записом
+                Microsoft, а потім поверніться до VS Code.
+            </li>
+            <li>Над записом тепер відображається <strong>Running</strong> і кількість інструментів.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Задати стандартну дошку</h2>
+        <p>
+            Кожна нова картка належить до певної дошки, наприклад <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> або вашої власної. На яку дошку потрапляють ваші картки, якщо ви її не вказали,
+            пам’ятає Copilot, а не сервер.
+        </p>
+        <div class="board-field">
+            <label for="board-uk">Стандартна дошка</label>
+            <input id="board-uk" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Надішліть Copilot це речення:</p>
+        <pre data-copy data-board="Запам’ятай: моя стандартна дошка в Kanban — ">Запам’ятай: моя стандартна дошка в Kanban — cms.</pre>
+        <p>
+            Copilot нічого не пам’ятає поза межами одного чату. Тому створіть за допомогою <strong>Ctrl+Shift+P</strong> → <strong>Chat: New Instructions File</strong> файл інструкцій у своєму профілі користувача й запишіть туди це речення.
+        </p>
+        <p>
+            Тим самим реченням з іншою дошкою ви згодом зможете її змінити. У чаті ви все одно будь-коли можете
+            вказати іншу дошку. Якщо Copilot не знає вашої стандартної дошки, він запитає.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Спробувати</h2>
+        <ol>
+            <li>Відкрийте чат Copilot і внизу перемкніть <strong>Ask</strong> на <strong>Agent</strong>.</li>
+            <li>
+                Напишіть, наприклад:
+                <pre data-copy>Що лежить у колонці «Відкрито»?</pre>
+            </li>
+            <li>
+                Або створіть пробну картку й одразу видаліть її:
+                <pre data-copy>Створи мені картку «Тест із Copilot», а потім знову її видали.</pre>
+            </li>
+        </ol>
+        <p>
+            Перед кожним інструментом Copilot запитує, чи можна його запустити; підтвердьте кнопкою <strong>Continue</strong>.
+            Картка одразу з’являється на дошці, а її автором зазначено вас.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Від’єднати</h2>
+        <ul>
+            <li>
+                Лише вийти: унизу ліворуч натисніть <strong>Accounts</strong> (значок людини) → <strong>kanban</strong>
+                → <strong>Sign out</strong>.
+            </li>
+            <li>Повністю видалити сервер: видаліть запис <code>"kanban"</code> з <code>mcp.json</code>.</li>
+            <li>
+                Відкликати доступ усюди: на
+                <a href="https://auth.elite-zettl.at/realms/elite/account">порталі облікового запису</a> у розділі
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Це також виконає вихід у ваших вікнах дошки та на настінних екранах.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Запитання? Зверніться до ІТ-відділу.</footer>
+</div>
+</body>
+</html>

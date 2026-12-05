@@ -1,0 +1,5 @@
+# Security headers for every answer; included in each location because add_header there replaces the server's.
+# Card text is rendered as plain text by Compose; no third-party script, no inline script.
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' ${KANBAN_AUTH_ORIGIN}; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' ${KANBAN_AUTH_ORIGIN}" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "no-referrer" always;

@@ -1,0 +1,87 @@
+# Web client: static Wasm build. Written to /etc/nginx/conf.d at container start by the image's envsubst step
+# (only variables that are set are replaced, so nginx's own $uri stays). The client reads the access mode and the OIDC
+# settings from the backend (GET /api/access); KANBAN_AUTH_ORIGIN only widens the CSP in headers.inc.template.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    # Redirects name only the path: behind Traefik the container's own port and scheme are not the public ones
+    absolute_redirect off;
+
+    gzip on;
+    gzip_types application/wasm application/javascript text/css application/json image/svg+xml font/ttf;
+    gzip_min_length 1024;
+
+    # The former runtime configuration; a client cached from before GET /api/access gets a clear 404, not the page
+    location = /config.json {
+        include /etc/nginx/conf.d/headers.inc;
+        return 404;
+    }
+
+    # Fingerprint of the client build, written by the Dockerfile; the kiosk checks it to reload after a deploy
+    location = /version.json {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        default_type application/json;
+        try_files $uri =404;
+    }
+
+    # Content-hashed bundles (webpack names them by hash) never change
+    location ~* "^/[0-9a-f]{20}\.wasm$" {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # Files with fixed names (composeApp.js, styles.css, resources): revalidate on every load
+    location ~* "\.(js|wasm|css|svg|map|txt)$" {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+
+    # Help pages for connecting LLM tools (static HTML, readable without sign-in); an unknown name is a 404, not the
+    # board. help.css and help.js go through the location above.
+    location = /help {
+        return 301 /help/;
+    }
+
+    location /help/ {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/index.html =404;
+    }
+
+    # Connection guide for LLM tools ("Lies kanban.elite-zettl.at/ai …"): plain text, readable without sign-in, the
+    # same file at /llms.txt. /ai answers directly (no redirect) because some fetch tools follow redirects badly.
+    location = /ai {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        types { }
+        default_type text/plain;
+        charset utf-8;
+        try_files /ai.txt =404;
+    }
+
+    location = /llms.txt {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        types { }
+        default_type text/plain;
+        charset utf-8;
+        try_files /ai.txt =404;
+    }
+
+    location = /ai/ {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        return 301 /ai;
+    }
+
+    # Everything else is the single page, also /?code=…&state=… after the login
+    location / {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}

@@ -1,0 +1,10 @@
+# gitleaks configuration, used by publish/guard.sh (and so by the publish guard workflow).
+# The default rules apply; the only accepted key material is the key pair that signs tokens in the tests.
+title = "cms-kanban"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test-only key pair, protects nothing"
+paths = ['''src/test/resources/test-only-private-key\.pem''']

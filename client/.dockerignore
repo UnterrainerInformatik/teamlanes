@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!nginx/
+!composeApp/build/dist/wasmJs/productionExecutable/

@@ -1,0 +1,68 @@
+# teamlanes in open mode: no sign-in, everybody who reaches port 8080 may do everything. For trusted networks only;
+# see docs/install-open.md. For sign-in with Keycloak see docs/install-keycloak.md.
+#
+#   printf 'KANBAN_DB_PASSWORD=%s\nKANBAN_DB_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > .env
+#   docker compose up -d          then open http://localhost:8080
+#
+# Every KANBAN_* setting is described in docs/configuration.md.
+services:
+  backend:
+    image: gufalcon/cms-kanban:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - KANBAN_AUTH_MODE=open
+      - KANBAN_DB_HOST=db
+      - KANBAN_DB_PASSWORD=${KANBAN_DB_PASSWORD:?missing in .env}
+      - KANBAN_PUBLIC_URL=${KANBAN_PUBLIC_URL:-http://localhost:8080}
+      - KANBAN_DEFAULT_LANGUAGE=${KANBAN_DEFAULT_LANGUAGE:-en}
+      - KANBAN_TIME_ZONE=${KANBAN_TIME_ZONE:-Europe/Vienna}
+
+  web:
+    image: gufalcon/cms-kanban-web:latest
+    restart: unless-stopped
+
+  # One origin for the browser: /api, /q, /mcp and the OAuth metadata go to the backend, every other path to the web
+  # client. flush_interval -1 keeps the live event stream unbuffered. Any reverse proxy works, see docs/operation.md.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [backend, web]
+    ports:
+      - "8080:8080"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    environment:
+      - MARIADB_DATABASE=kanban
+      - MARIADB_USER=kanban
+      - MARIADB_PASSWORD=${KANBAN_DB_PASSWORD:?missing in .env}
+      - MARIADB_ROOT_PASSWORD=${KANBAN_DB_ROOT_PASSWORD:?missing in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+configs:
+  caddyfile:
+    content: |
+      :8080 {
+        @backend path /api /api/* /q/* /mcp /mcp/* /.well-known/oauth-protected-resource*
+        reverse_proxy @backend backend:8081 {
+          flush_interval -1
+        }
+        reverse_proxy web:8080
+      }
+
+volumes:
+  db:

@@ -1,0 +1,13 @@
+{intro}
+
+{#for entry in entries}
+{entry.title}
+{boardLabel}: {entry.board}
+{#for change in entry.changes}
+- {change}
+{/for}
+{openBoard}: {entry.link}
+
+{/for}
+--
+{footer}

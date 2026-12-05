@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Connect Claude Code to the Kanban board</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/help/help.css">
+    <script src="/language.js"></script>
+    <script src="/help/help.js" defer></script>
+</head>
+<body>
+<div class="lang" lang="en">
+<nav>
+    <a href="/">← To the board</a>
+    <a href="/help/">All guides</a>
+</nav>
+<main>
+    <h1>Connect Claude Code to the Kanban board</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Without sign-in:</strong> This board runs without sign-in (open mode). Leave out the client ID
+            and skip the step “Sign in”: the tool connects straight to the server address. Cards the tool creates then
+            carry no name.
+        </p>
+    </div>
+    <p class="checked">Last checked on 19.11.2026. Menus may change slightly with new versions.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Shortcut:</strong> Give your AI tool this sentence. It then sets itself up or tells you what you
+            still have to click. You still sign in yourself.
+        </p>
+        <pre data-copy>Read kanban.elite-zettl.at/ai and connect to the Kanban</pre>
+    </div>
+
+    <section>
+        <h2>What you need</h2>
+        <ul>
+            <li>
+                Claude Code, signed in with your Claude account. Whether it is installed, the terminal shows with:
+                <pre data-copy>claude --version</pre>
+                If it is missing, see
+                <a href="https://docs.anthropic.com/en/docs/claude-code/setup">Anthropic's installation guide</a>.
+            </li>
+            <li>Your company account at Microsoft and a browser on the same computer.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Add the server</h2>
+        <ol>
+            <li>
+                Open a terminal and run this command (once; it then applies to all your projects):
+                <pre data-copy>claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp --client-id cms-kanban --callback-port 33418</pre>
+            </li>
+            <li>
+                The command enters the server address <code>https://kanban.elite-zettl.at/mcp</code> and the
+                client ID <code>cms-kanban</code>. No client secret is needed.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Sign in</h2>
+        <ol>
+            <li>Start Claude Code with <code data-copy>claude</code>.</li>
+            <li>Type <code data-copy>/mcp</code> and press Enter.</li>
+            <li>Choose <strong>kanban</strong> and then <strong>Authenticate</strong>.</li>
+            <li>
+                The browser opens the Microsoft sign-in. Sign in with your company account. Afterwards the browser
+                shows that you can close the window.
+            </li>
+            <li>Back in Claude Code, <strong>kanban</strong> now shows <strong>connected</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Set your default board</h2>
+        <p>
+            Every new card belongs to a board, for example <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> or your own. Which board your cards go to when you name none is remembered by
+            Claude Code, not by the server.
+        </p>
+        <div class="board-field">
+            <label for="board-en">Default board</label>
+            <input id="board-en" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Give Claude Code this sentence:</p>
+        <pre data-copy data-board="Remember: my default board in the Kanban is ">Remember: my default board in the Kanban is cms.</pre>
+        <p>
+            Claude Code writes it into your personal <code>CLAUDE.md</code> (<code>~/.claude/CLAUDE.md</code>) or into its memory and asks you first whether it may change the file.
+        </p>
+        <p>
+            The same sentence with another board changes it later. In the chat you can still name another board at
+            any time. If Claude Code does not know your default board, it asks.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Try it</h2>
+        <p>Give Claude Code, for example:</p>
+        <pre data-copy>What is in the lane Offen?</pre>
+        <p>Or create a test card and delete it right away:</p>
+        <pre data-copy>Create a card “Test from Claude Code” for me and delete it again afterwards.</pre>
+        <p>
+            The first time, Claude Code asks whether it may use the Kanban tools. The card appears on the board at
+            once, with you as its creator.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Disconnect again</h2>
+        <ul>
+            <li>
+                Only sign out: <code>/mcp</code> → <strong>kanban</strong> → <strong>Clear authentication</strong>.
+            </li>
+            <li>
+                Remove the server completely:
+                <pre data-copy>claude mcp remove --scope user kanban</pre>
+            </li>
+            <li>
+                Revoke the access everywhere: in the
+                <a href="https://auth.elite-zettl.at/realms/elite/account">account console</a> under
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                This also signs out your board windows and wall screens.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Questions? Contact IT.</footer>
+</div>
+
+<div class="lang" lang="de" hidden>
+<nav>
+    <a href="/">← Zum Board</a>
+    <a href="/help/">Alle Anleitungen</a>
+</nav>
+<main>
+    <h1>Claude Code mit dem Kanban-Board verbinden</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Ohne Anmeldung:</strong> Dieses Board läuft ohne Anmeldung (offener Modus). Lass die Client ID
+            weg und überspring den Schritt „Anmelden“: das Tool verbindet sich direkt mit der Server-Adresse. Karten,
+            die das Tool anlegt, tragen dann keinen Namen.
+        </p>
+    </div>
+    <p class="checked">Zuletzt geprüft am 19.11.2026. Menüs können sich mit neuen Versionen leicht ändern.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Abkürzung:</strong> Schreib deinem KI-Tool diesen Satz. Es richtet sich dann selbst ein oder
+            sagt dir, was du noch klicken musst. Anmelden musst du dich trotzdem selbst.
+        </p>
+        <pre data-copy>Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Was du brauchst</h2>
+        <ul>
+            <li>
+                Claude Code, angemeldet mit deinem Claude-Konto. Ob es installiert ist, zeigt im Terminal:
+                <pre data-copy>claude --version</pre>
+                Fehlt es, hilft die
+                <a href="https://docs.anthropic.com/en/docs/claude-code/setup">Installationsanleitung von Anthropic</a>.
+            </li>
+            <li>Dein Firmenkonto bei Microsoft und einen Browser auf demselben Rechner.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Server hinzufügen</h2>
+        <ol>
+            <li>
+                Öffne ein Terminal und führe diesen Befehl aus (einmal, er gilt dann für alle deine Projekte):
+                <pre data-copy>claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp --client-id cms-kanban --callback-port 33418</pre>
+            </li>
+            <li>
+                Der Befehl trägt die Serveradresse <code>https://kanban.elite-zettl.at/mcp</code> und die
+                Client-ID <code>cms-kanban</code> ein. Ein Client-Secret wird nicht gebraucht.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Anmelden</h2>
+        <ol>
+            <li>Starte Claude Code mit <code data-copy>claude</code>.</li>
+            <li>Tippe <code data-copy>/mcp</code> und drücke Enter.</li>
+            <li>Wähle <strong>kanban</strong> und dann <strong>Authenticate</strong>.</li>
+            <li>
+                Der Browser öffnet die Anmeldung bei Microsoft. Melde dich mit deinem Firmenkonto an. Danach zeigt
+                der Browser, dass du das Fenster schließen kannst.
+            </li>
+            <li>Zurück in Claude Code steht bei <strong>kanban</strong> jetzt <strong>connected</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Standard-Board festlegen</h2>
+        <p>
+            Jede neue Karte gehört zu einem Board, zum Beispiel <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> oder dein eigenes. Auf welchem Board deine Karten landen, wenn du keins nennst, merkt
+            sich Claude Code, nicht der Server.
+        </p>
+        <div class="board-field">
+            <label for="board-de">Standard-Board</label>
+            <input id="board-de" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Schreib Claude Code diesen Satz:</p>
+        <pre data-copy data-board="Merk dir: Mein Standard-Board im Kanban ist ">Merk dir: Mein Standard-Board im Kanban ist cms.</pre>
+        <p>
+            Claude Code trägt ihn in deine persönliche <code>CLAUDE.md</code> (<code>~/.claude/CLAUDE.md</code>) oder in sein Gedächtnis ein und fragt dich vorher, ob es die Datei ändern darf.
+        </p>
+        <p>
+            Mit demselben Satz und einem anderen Board änderst du es später. Im Chat kannst du trotzdem jederzeit ein
+            anderes Board nennen. Kennt Claude Code dein Standard-Board nicht, fragt es nach.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Ausprobieren</h2>
+        <p>Schreib Claude Code zum Beispiel:</p>
+        <pre data-copy>Was liegt in der Lane Offen?</pre>
+        <p>Oder lege eine Probekarte an und lösche sie gleich wieder:</p>
+        <pre data-copy>Leg mir eine Karte „Test aus Claude Code“ an und lösche sie danach wieder.</pre>
+        <p>
+            Claude Code fragt beim ersten Mal, ob es die Kanban-Werkzeuge verwenden darf. Die Karte erscheint sofort
+            auf dem Board, mit dir als Ersteller.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Wieder trennen</h2>
+        <ul>
+            <li>
+                Nur abmelden: <code>/mcp</code> → <strong>kanban</strong> → <strong>Clear authentication</strong>.
+            </li>
+            <li>
+                Den Server ganz entfernen:
+                <pre data-copy>claude mcp remove --scope user kanban</pre>
+            </li>
+            <li>
+                Den Zugang überall widerrufen: im
+                <a href="https://auth.elite-zettl.at/realms/elite/account">Kontoportal</a> unter
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Das meldet auch deine Board-Fenster und Wandbildschirme ab.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Fragen? Melde dich bei der IT.</footer>
+</div>
+
+<div class="lang" lang="fr" hidden>
+<nav>
+    <a href="/">← Vers le tableau</a>
+    <a href="/help/">Tous les guides</a>
+</nav>
+<main>
+    <h1>Connecter Claude Code au tableau Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sans connexion :</strong> Ce tableau fonctionne sans connexion (mode ouvert). Laisse de côté le
+            client ID et saute l'étape « Se connecter » : l'outil se connecte directement à l'adresse du serveur. Les
+            cartes que l'outil crée ne portent alors aucun nom.
+        </p>
+    </div>
+    <p class="checked">Vérifié pour la dernière fois le 19.11.2026. Les menus peuvent légèrement changer avec les nouvelles versions.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Raccourci :</strong> Écris cette phrase à ton outil IA. Il se configure alors lui-même ou te dit
+            ce qu'il reste à cliquer. Tu dois quand même te connecter toi-même.
+        </p>
+        <pre data-copy>Lis kanban.elite-zettl.at/ai et connecte-toi au Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Ce qu'il te faut</h2>
+        <ul>
+            <li>
+                Claude Code, connecté avec ton compte Claude. Pour savoir s'il est installé, tape dans le terminal :
+                <pre data-copy>claude --version</pre>
+                S'il manque, suis le
+                <a href="https://docs.anthropic.com/en/docs/claude-code/setup">guide d'installation d'Anthropic</a>.
+            </li>
+            <li>Ton compte d'entreprise Microsoft et un navigateur sur le même ordinateur.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Ajouter le serveur</h2>
+        <ol>
+            <li>
+                Ouvre un terminal et exécute cette commande (une seule fois, elle vaut ensuite pour tous tes projets) :
+                <pre data-copy>claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp --client-id cms-kanban --callback-port 33418</pre>
+            </li>
+            <li>
+                La commande enregistre l'adresse du serveur <code>https://kanban.elite-zettl.at/mcp</code> et le
+                client ID <code>cms-kanban</code>. Aucun client secret n'est nécessaire.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Se connecter</h2>
+        <ol>
+            <li>Lance Claude Code avec <code data-copy>claude</code>.</li>
+            <li>Tape <code data-copy>/mcp</code> et appuie sur Entrée.</li>
+            <li>Choisis <strong>kanban</strong> puis <strong>Authenticate</strong>.</li>
+            <li>
+                Le navigateur ouvre la connexion Microsoft. Connecte-toi avec ton compte d'entreprise. Ensuite, le
+                navigateur indique que tu peux fermer la fenêtre.
+            </li>
+            <li>De retour dans Claude Code, <strong>kanban</strong> affiche maintenant <strong>connected</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Définir ton tableau par défaut</h2>
+        <p>
+            Chaque nouvelle carte appartient à un tableau, par exemple <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> ou le tien. Le tableau où vont tes cartes quand tu n'en nommes aucun, c'est
+            Claude Code qui le retient, pas le serveur.
+        </p>
+        <div class="board-field">
+            <label for="board-fr">Tableau par défaut</label>
+            <input id="board-fr" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Écris cette phrase à Claude Code :</p>
+        <pre data-copy data-board="Retiens : mon tableau par défaut dans le Kanban est ">Retiens : mon tableau par défaut dans le Kanban est cms.</pre>
+        <p>
+            Claude Code l'inscrit dans ton <code>CLAUDE.md</code> personnel (<code>~/.claude/CLAUDE.md</code>) ou dans sa mémoire, et te demande d'abord s'il peut modifier le fichier.
+        </p>
+        <p>
+            La même phrase avec un autre tableau le change plus tard. Dans le chat, tu peux toujours nommer un autre
+            tableau. Si Claude Code ne connaît pas ton tableau par défaut, il te le demande.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Essayer</h2>
+        <p>Écris par exemple à Claude Code :</p>
+        <pre data-copy>Qu'y a-t-il dans la colonne Offen ?</pre>
+        <p>Ou crée une carte de test et supprime-la aussitôt :</p>
+        <pre data-copy>Crée-moi une carte « Test depuis Claude Code » puis supprime-la.</pre>
+        <p>
+            La première fois, Claude Code demande s'il peut utiliser les outils Kanban. La carte apparaît aussitôt
+            sur le tableau, avec toi comme créateur.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Se déconnecter</h2>
+        <ul>
+            <li>
+                Seulement se déconnecter : <code>/mcp</code> → <strong>kanban</strong> → <strong>Clear authentication</strong>.
+            </li>
+            <li>
+                Retirer complètement le serveur :
+                <pre data-copy>claude mcp remove --scope user kanban</pre>
+            </li>
+            <li>
+                Révoquer l'accès partout : dans le
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portail du compte</a> sous
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Cela déconnecte aussi tes fenêtres du tableau et les écrans muraux.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Des questions ? Adresse-toi au service informatique.</footer>
+</div>
+
+<div class="lang" lang="it" hidden>
+<nav>
+    <a href="/">← Alla bacheca</a>
+    <a href="/help/">Tutte le guide</a>
+</nav>
+<main>
+    <h1>Collegare Claude Code alla bacheca Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Senza accesso:</strong> Questa bacheca funziona senza accesso (modalità aperta). Tralascia il
+            client ID e salta il passo “Accedi”: lo strumento si collega direttamente all'indirizzo del server. Le
+            schede create dallo strumento non portano alcun nome.
+        </p>
+    </div>
+    <p class="checked">Verificato l'ultima volta il 19.11.2026. I menu possono cambiare leggermente con le nuove versioni.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Scorciatoia:</strong> Scrivi questa frase al tuo strumento IA. Si configura da solo oppure ti dice
+            cosa devi ancora cliccare. L'accesso lo fai comunque tu.
+        </p>
+        <pre data-copy>Leggi kanban.elite-zettl.at/ai e collegati al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Cosa ti serve</h2>
+        <ul>
+            <li>
+                Claude Code, con accesso tramite il tuo account Claude. Se è installato lo vedi nel terminale con:
+                <pre data-copy>claude --version</pre>
+                Se manca, segui la
+                <a href="https://docs.anthropic.com/en/docs/claude-code/setup">guida di installazione di Anthropic</a>.
+            </li>
+            <li>Il tuo account aziendale Microsoft e un browser sullo stesso computer.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Aggiungere il server</h2>
+        <ol>
+            <li>
+                Apri un terminale ed esegui questo comando (una sola volta, poi vale per tutti i tuoi progetti):
+                <pre data-copy>claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp --client-id cms-kanban --callback-port 33418</pre>
+            </li>
+            <li>
+                Il comando inserisce l'indirizzo del server <code>https://kanban.elite-zettl.at/mcp</code> e il
+                client ID <code>cms-kanban</code>. Non serve un client secret.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Accedere</h2>
+        <ol>
+            <li>Avvia Claude Code con <code data-copy>claude</code>.</li>
+            <li>Scrivi <code data-copy>/mcp</code> e premi Invio.</li>
+            <li>Scegli <strong>kanban</strong> e poi <strong>Authenticate</strong>.</li>
+            <li>
+                Il browser apre l'accesso a Microsoft. Accedi con il tuo account aziendale. Poi il browser ti dice
+                che puoi chiudere la finestra.
+            </li>
+            <li>Tornato in Claude Code, accanto a <strong>kanban</strong> ora c'è <strong>connected</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Impostare la bacheca predefinita</h2>
+        <p>
+            Ogni nuova scheda appartiene a una bacheca, per esempio <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o la tua. Su quale bacheca finiscono le tue schede quando non ne nomini nessuna lo
+            ricorda Claude Code, non il server.
+        </p>
+        <div class="board-field">
+            <label for="board-it">Bacheca predefinita</label>
+            <input id="board-it" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Scrivi a Claude Code questa frase:</p>
+        <pre data-copy data-board="Ricorda: la mia bacheca predefinita nel Kanban è ">Ricorda: la mia bacheca predefinita nel Kanban è cms.</pre>
+        <p>
+            Claude Code la scrive nel tuo <code>CLAUDE.md</code> personale (<code>~/.claude/CLAUDE.md</code>) o nella sua memoria e prima ti chiede se può modificare il file.
+        </p>
+        <p>
+            Con la stessa frase e un'altra bacheca la cambi in seguito. Nella chat puoi comunque nominare un'altra
+            bacheca in qualsiasi momento. Se Claude Code non conosce la tua bacheca predefinita, te lo chiede.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Provare</h2>
+        <p>Scrivi per esempio a Claude Code:</p>
+        <pre data-copy>Cosa c'è nella colonna Offen?</pre>
+        <p>Oppure crea una scheda di prova e cancellala subito:</p>
+        <pre data-copy>Creami una scheda “Test da Claude Code” e poi cancellala.</pre>
+        <p>
+            La prima volta Claude Code chiede se può usare gli strumenti del Kanban. La scheda compare subito sulla
+            bacheca, con te come autore.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Scollegare</h2>
+        <ul>
+            <li>
+                Solo uscire: <code>/mcp</code> → <strong>kanban</strong> → <strong>Clear authentication</strong>.
+            </li>
+            <li>
+                Rimuovere del tutto il server:
+                <pre data-copy>claude mcp remove --scope user kanban</pre>
+            </li>
+            <li>
+                Revocare l'accesso ovunque: nel
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portale dell'account</a> sotto
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Questo disconnette anche le tue finestre della bacheca e gli schermi a parete.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Domande? Rivolgiti all'IT.</footer>
+</div>
+
+<div class="lang" lang="es" hidden>
+<nav>
+    <a href="/">← Al tablero</a>
+    <a href="/help/">Todas las guías</a>
+</nav>
+<main>
+    <h1>Conectar Claude Code al tablero Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Sin inicio de sesión:</strong> Este tablero funciona sin inicio de sesión (modo abierto). Omite el
+            client ID y salta el paso «Iniciar sesión»: la herramienta se conecta directamente a la dirección del
+            servidor. Las tarjetas que crea la herramienta no llevan nombre.
+        </p>
+    </div>
+    <p class="checked">Comprobado por última vez el 19.11.2026. Los menús pueden cambiar un poco con las nuevas versiones.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Atajo:</strong> Escribe esta frase a tu herramienta de IA. Se configura sola o te dice qué
+            tienes que pulsar todavía. Iniciar sesión lo haces tú igualmente.
+        </p>
+        <pre data-copy>Lee kanban.elite-zettl.at/ai y conéctate al Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Qué necesitas</h2>
+        <ul>
+            <li>
+                Claude Code, con la sesión iniciada en tu cuenta de Claude. Si está instalado lo ves en el terminal con:
+                <pre data-copy>claude --version</pre>
+                Si falta, sigue la
+                <a href="https://docs.anthropic.com/en/docs/claude-code/setup">guía de instalación de Anthropic</a>.
+            </li>
+            <li>Tu cuenta de empresa de Microsoft y un navegador en el mismo ordenador.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Añadir el servidor</h2>
+        <ol>
+            <li>
+                Abre un terminal y ejecuta este comando (una sola vez; luego vale para todos tus proyectos):
+                <pre data-copy>claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp --client-id cms-kanban --callback-port 33418</pre>
+            </li>
+            <li>
+                El comando registra la dirección del servidor <code>https://kanban.elite-zettl.at/mcp</code> y el
+                client ID <code>cms-kanban</code>. No hace falta un client secret.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Iniciar sesión</h2>
+        <ol>
+            <li>Inicia Claude Code con <code data-copy>claude</code>.</li>
+            <li>Escribe <code data-copy>/mcp</code> y pulsa Intro.</li>
+            <li>Elige <strong>kanban</strong> y luego <strong>Authenticate</strong>.</li>
+            <li>
+                El navegador abre el inicio de sesión de Microsoft. Inicia sesión con tu cuenta de empresa. Después el
+                navegador indica que puedes cerrar la ventana.
+            </li>
+            <li>De vuelta en Claude Code, <strong>kanban</strong> muestra ahora <strong>connected</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Fijar tu tablero predeterminado</h2>
+        <p>
+            Cada tarjeta nueva pertenece a un tablero, por ejemplo <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> o el tuyo. En qué tablero acaban tus tarjetas cuando no nombras ninguno lo recuerda
+            Claude Code, no el servidor.
+        </p>
+        <div class="board-field">
+            <label for="board-es">Tablero predeterminado</label>
+            <input id="board-es" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Escribe a Claude Code esta frase:</p>
+        <pre data-copy data-board="Recuerda: mi tablero predeterminado en el Kanban es ">Recuerda: mi tablero predeterminado en el Kanban es cms.</pre>
+        <p>
+            Claude Code la anota en tu <code>CLAUDE.md</code> personal (<code>~/.claude/CLAUDE.md</code>) o en su memoria y antes te pregunta si puede modificar el archivo.
+        </p>
+        <p>
+            Con la misma frase y otro tablero lo cambias más adelante. En el chat puedes nombrar otro tablero en
+            cualquier momento. Si Claude Code no conoce tu tablero predeterminado, te lo pregunta.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Probar</h2>
+        <p>Escribe a Claude Code, por ejemplo:</p>
+        <pre data-copy>¿Qué hay en la columna Offen?</pre>
+        <p>O crea una tarjeta de prueba y bórrala enseguida:</p>
+        <pre data-copy>Créame una tarjeta «Prueba desde Claude Code» y bórrala después.</pre>
+        <p>
+            La primera vez, Claude Code pregunta si puede usar las herramientas del Kanban. La tarjeta aparece al
+            instante en el tablero, contigo como autor.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Desconectar</h2>
+        <ul>
+            <li>
+                Solo cerrar sesión: <code>/mcp</code> → <strong>kanban</strong> → <strong>Clear authentication</strong>.
+            </li>
+            <li>
+                Quitar el servidor por completo:
+                <pre data-copy>claude mcp remove --scope user kanban</pre>
+            </li>
+            <li>
+                Revocar el acceso en todas partes: en el
+                <a href="https://auth.elite-zettl.at/realms/elite/account">portal de la cuenta</a>, en
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Esto también cierra la sesión de tus ventanas del tablero y de las pantallas de pared.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>¿Preguntas? Contacta con el departamento de TI.</footer>
+</div>
+
+<div class="lang" lang="uk" hidden>
+<nav>
+    <a href="/">← До дошки</a>
+    <a href="/help/">Усі інструкції</a>
+</nav>
+<main>
+    <h1>Підключити Claude Code до дошки Kanban</h1>
+    <div class="note" data-open-mode hidden>
+        <p>
+            <strong>Без входу:</strong> Ця дошка працює без входу (відкритий режим). Не вказуйте Client ID
+            і пропустіть крок «Увійти»: інструмент підключається безпосередньо до адреси сервера. Картки,
+            які створює інструмент, тоді не мають імені.
+        </p>
+    </div>
+    <p class="checked">Востаннє перевірено 19.11.2026. Меню можуть дещо змінюватися з новими версіями.</p>
+    <div class="note shortcut">
+        <p>
+            <strong>Скорочення:</strong> Напишіть своєму ШІ-інструменту це речення. Він налаштується сам або
+            підкаже, що вам ще потрібно натиснути. Увійти вам однаково доведеться самостійно.
+        </p>
+        <pre data-copy>Прочитай kanban.elite-zettl.at/ai і підключися до Kanban</pre>
+    </div>
+
+    <section>
+        <h2>Що потрібно</h2>
+        <ul>
+            <li>
+                Claude Code, у який ви увійшли зі своїм обліковим записом Claude. Чи встановлено його, покаже в терміналі:
+                <pre data-copy>claude --version</pre>
+                Якщо його немає, допоможе
+                <a href="https://docs.anthropic.com/en/docs/claude-code/setup">інструкція зі встановлення від Anthropic</a>.
+            </li>
+            <li>Ваш робочий обліковий запис Microsoft і браузер на тому самому комп’ютері.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>1. Додати сервер</h2>
+        <ol>
+            <li>
+                Відкрийте термінал і виконайте цю команду (один раз, після цього вона діє для всіх ваших проєктів):
+                <pre data-copy>claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp --client-id cms-kanban --callback-port 33418</pre>
+            </li>
+            <li>
+                Команда вносить адресу сервера <code>https://kanban.elite-zettl.at/mcp</code> і
+                Client ID <code>cms-kanban</code>. Client Secret не потрібен.
+            </li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>2. Увійти</h2>
+        <ol>
+            <li>Запустіть Claude Code командою <code data-copy>claude</code>.</li>
+            <li>Введіть <code data-copy>/mcp</code> і натисніть Enter.</li>
+            <li>Виберіть <strong>kanban</strong>, а потім <strong>Authenticate</strong>.</li>
+            <li>
+                Браузер відкриє вхід у Microsoft. Увійдіть зі своїм робочим обліковим записом. Після цього
+                браузер покаже, що вікно можна закрити.
+            </li>
+            <li>Повернувшись у Claude Code, ви побачите біля <strong>kanban</strong> напис <strong>connected</strong>.</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>3. Задати стандартну дошку</h2>
+        <p>
+            Кожна нова картка належить до певної дошки, наприклад <code>cms</code>, <code>elite</code>,
+            <code>elektrik</code> або вашої власної. На яку дошку потрапляють ваші картки, якщо ви її не називаєте,
+            запам’ятовує Claude Code, а не сервер.
+        </p>
+        <div class="board-field">
+            <label for="board-uk">Стандартна дошка</label>
+            <input id="board-uk" class="board" type="text" value="cms" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   maxlength="32">
+        </div>
+        <p>Напишіть Claude Code це речення:</p>
+        <pre data-copy data-board="Запам’ятай: моя стандартна дошка в Kanban — ">Запам’ятай: моя стандартна дошка в Kanban — cms.</pre>
+        <p>
+            Claude Code внесе його у ваш особистий <code>CLAUDE.md</code> (<code>~/.claude/CLAUDE.md</code>) або у свою пам’ять і перед цим запитає, чи можна змінити файл.
+        </p>
+        <p>
+            Тим самим реченням з іншою дошкою ви зміните її пізніше. У чаті ви однаково будь-коли можете назвати
+            іншу дошку. Якщо Claude Code не знає вашої стандартної дошки, він запитає.
+        </p>
+    </section>
+
+    <section>
+        <h2>4. Спробувати</h2>
+        <p>Напишіть Claude Code, наприклад:</p>
+        <pre data-copy>Що лежить у колонці «Відкрито»?</pre>
+        <p>Або створіть пробну картку й одразу видаліть її:</p>
+        <pre data-copy>Створи мені картку «Тест із Claude Code», а потім видали її.</pre>
+        <p>
+            Першого разу Claude Code запитає, чи можна використовувати інструменти Kanban. Картка одразу з’явиться
+            на дошці, а ви будете вказані як її автор.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Від’єднати</h2>
+        <ul>
+            <li>
+                Лише вийти: <code>/mcp</code> → <strong>kanban</strong> → <strong>Clear authentication</strong>.
+            </li>
+            <li>
+                Повністю видалити сервер:
+                <pre data-copy>claude mcp remove --scope user kanban</pre>
+            </li>
+            <li>
+                Відкликати доступ усюди: на
+                <a href="https://auth.elite-zettl.at/realms/elite/account">порталі облікового запису</a> у розділі
+                <strong>Applications</strong> → <strong>cms-kanban</strong> → <strong>Remove access</strong>.
+                Це також виконає вихід у ваших вікнах дошки та на настінних екранах.
+            </li>
+        </ul>
+    </section>
+</main>
+<footer>Запитання? Зверніться до ІТ-відділу.</footer>
+</div>
+</body>
+</html>

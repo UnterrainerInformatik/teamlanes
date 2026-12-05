@@ -1,0 +1,209 @@
+package at.elitezettl.kanban.client
+
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import at.elitezettl.kanban.client.markdown.HighlightColor
+import at.elitezettl.kanban.client.markdown.applyHighlight
+import at.elitezettl.kanban.client.markdown.insertLink
+import at.elitezettl.kanban.client.markdown.toggleBullet
+import at.elitezettl.kanban.client.markdown.toggleCheckbox
+import at.elitezettl.kanban.client.markdown.toggleCheckboxItem
+import at.elitezettl.kanban.client.markdown.wrapInline
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class MarkdownEditingTest {
+
+    @Test
+    fun colourASelectedWord() {
+        val text = "Betrifft Applikation"
+        val result = applyHighlight(TextFieldValue(text, TextRange(9, text.length)), HighlightColor.RED)
+        assertEquals("Betrifft ==🔴Applikation==", result.text)
+        assertEquals("Applikation", result.text.substring(result.selection.min, result.selection.max))
+    }
+
+    @Test
+    fun backwardSelectionIsWrappedToo() {
+        val result = applyHighlight(TextFieldValue("ab cd", TextRange(5, 3)), HighlightColor.BLUE)
+        assertEquals("ab ==🔵cd==", result.text)
+    }
+
+    @Test
+    fun recolourAHighlight() {
+        val text = "==🔴Applikation=="
+        val result = applyHighlight(TextFieldValue(text, TextRange(8)), HighlightColor.GREEN)
+        assertEquals("==🟢Applikation==", result.text)
+        assertEquals(TextRange(8), result.selection)
+    }
+
+    @Test
+    fun recolourAddsTheEmojiWhenMissing() {
+        val result = applyHighlight(TextFieldValue("x ==Lizenz== y", TextRange(6)), HighlightColor.PURPLE)
+        assertEquals("x ==🟣Lizenz== y", result.text)
+        assertEquals(TextRange(8), result.selection)
+    }
+
+    @Test
+    fun recolourGreyWithVariationSelector() {
+        val result = applyHighlight(TextFieldValue("==⚫️a==", TextRange(5)), HighlightColor.RED)
+        assertEquals("==🔴a==", result.text)
+    }
+
+    @Test
+    fun recolourOnlyTheHighlightTheCursorIsIn() {
+        val text = "==🔴a== b ==🔵c=="
+        val result = applyHighlight(TextFieldValue(text, TextRange(text.indexOf('c'))), HighlightColor.GREEN)
+        assertEquals("==🔴a== b ==🟢c==", result.text)
+    }
+
+    @Test
+    fun insertAtTheCursor() {
+        val inserted = applyHighlight(TextFieldValue("Betrifft ", TextRange(9)), HighlightColor.BLUE)
+        assertEquals("Betrifft ==🔵==", inserted.text)
+        // Typing goes between emoji and closing marker
+        val cursor = inserted.selection.start
+        assertEquals("Betrifft ==🔵Server==", inserted.text.substring(0, cursor) + "Server" + inserted.text.substring(cursor))
+    }
+
+    @Test
+    fun cursorBetweenHighlightsInserts() {
+        val result = applyHighlight(TextFieldValue("==a== x ==b==", TextRange(6)), HighlightColor.RED)
+        assertEquals("==a== ==🔴==x ==b==", result.text)
+    }
+
+    @Test
+    fun toggleCheckboxes() {
+        val text = "Rechner Sabrina\n- [x] Abholen\n- [ ] **Neu** aufsetzen\n- [ ] bleibt"
+        assertEquals("Rechner Sabrina\n- [x] Abholen\n- [x] **Neu** aufsetzen\n- [ ] bleibt", toggleCheckbox(text, 2))
+        assertEquals("Rechner Sabrina\n- [ ] Abholen\n- [ ] **Neu** aufsetzen\n- [ ] bleibt", toggleCheckbox(text, 1))
+        assertEquals("  * [x]", toggleCheckbox("  * [ ]", 0))
+        assertEquals("- [ ] X", toggleCheckbox("- [X] X", 0))
+        assertEquals(text, toggleCheckbox(text, 0))
+        assertEquals(text, toggleCheckbox(text, 9))
+    }
+
+    private fun selected(value: TextFieldValue) = value.text.substring(value.selection.min, value.selection.max)
+
+    private fun typed(value: TextFieldValue, input: String) =
+        value.text.substring(0, value.selection.min) + input + value.text.substring(value.selection.max)
+
+    @Test
+    fun boldSelection() {
+        val text = "Drucker heute tauschen"
+        val result = wrapInline(TextFieldValue(text, TextRange(8, 13)), "**")
+        assertEquals("Drucker **heute** tauschen", result.text)
+        assertEquals("heute", selected(result))
+    }
+
+    @Test
+    fun italicAtTheCursor() {
+        val result = wrapInline(TextFieldValue("Preis ", TextRange(6)), "*")
+        assertEquals("Preis **", result.text)
+        assertEquals("Preis *ca. 300 €*", typed(result, "ca. 300 €"))
+    }
+
+    @Test
+    fun boldAtTheCursor() {
+        val result = wrapInline(TextFieldValue("a", TextRange(1)), "**")
+        assertEquals("a****", result.text)
+        assertEquals(TextRange(3), result.selection)
+    }
+
+    @Test
+    fun bulletOnTheCursorLine() {
+        val result = toggleBullet(TextFieldValue("Titel\nMonitor", TextRange(9)))
+        assertEquals("Titel\n- Monitor", result.text)
+        assertEquals(TextRange(11), result.selection)
+    }
+
+    @Test
+    fun selectedLinesBecomeAListAndBack() {
+        val text = "Titel\nMonitor\nTastatur"
+        val listed = toggleBullet(TextFieldValue(text, TextRange(6, text.length)))
+        assertEquals("Titel\n- Monitor\n- Tastatur", listed.text)
+        assertEquals("Monitor\n- Tastatur", selected(listed))
+        val back = toggleBullet(listed)
+        assertEquals(text, back.text)
+        assertEquals("Monitor\nTastatur", selected(back))
+    }
+
+    @Test
+    fun bulletOnlyAddedWhereMissing() {
+        val text = "- Monitor\nTastatur\n* Maus"
+        assertEquals("- Monitor\n- Tastatur\n* Maus", toggleBullet(TextFieldValue(text, TextRange(0, text.length))).text)
+    }
+
+    @Test
+    fun bulletOnACheckboxIsNotRemoved() {
+        assertEquals("- [ ] Monitor", toggleBullet(TextFieldValue("- [ ] Monitor", TextRange(3))).text)
+    }
+
+    @Test
+    fun bulletKeepsIndentation() {
+        assertEquals("  - Maus", toggleBullet(TextFieldValue("  Maus", TextRange(4))).text)
+        assertEquals("  Maus", toggleBullet(TextFieldValue("  - Maus", TextRange(6))).text)
+    }
+
+    @Test
+    fun selectionEndingAtALineStartDoesNotTouchThatLine() {
+        val text = "Monitor\nTastatur"
+        assertEquals("- Monitor\nTastatur", toggleBullet(TextFieldValue(text, TextRange(0, 8))).text)
+    }
+
+    @Test
+    fun bulletItemBecomesACheckbox() {
+        val result = toggleCheckboxItem(TextFieldValue("  - Rechner holen", TextRange(10)))
+        assertEquals("  - [ ] Rechner holen", result.text)
+        assertEquals(TextRange(14), result.selection)
+    }
+
+    @Test
+    fun checkboxOnSeveralLinesAndBack() {
+        val text = "Monitor\n* Tastatur\n- [x] Maus"
+        val boxed = toggleCheckboxItem(TextFieldValue(text, TextRange(0, text.length)))
+        assertEquals("- [ ] Monitor\n- [ ] Tastatur\n- [x] Maus", boxed.text)
+        val back = toggleCheckboxItem(boxed)
+        assertEquals("Monitor\nTastatur\nMaus", back.text)
+    }
+
+    @Test
+    fun checkboxOnAnEmptyLine() {
+        val result = toggleCheckboxItem(TextFieldValue("Titel\n", TextRange(6)))
+        assertEquals("Titel\n- [ ] ", result.text)
+        assertEquals(TextRange(12), result.selection)
+    }
+
+    @Test
+    fun removingACheckboxWithTheCursorInTheMarker() {
+        val result = toggleCheckboxItem(TextFieldValue("- [X] Maus", TextRange(3)))
+        assertEquals("Maus", result.text)
+        assertEquals(TextRange(0), result.selection)
+    }
+
+    @Test
+    fun linkAroundAWord() {
+        val result = insertLink(TextFieldValue("Anleitung: Wiki", TextRange(11, 15)))
+        assertEquals("Anleitung: [Wiki](https://)", result.text)
+        assertEquals("https://", selected(result))
+    }
+
+    @Test
+    fun linkAroundAnAddress() {
+        val address = "https://wiki.example.com/drucker"
+        val result = insertLink(TextFieldValue(address, TextRange(0, address.length)))
+        assertEquals("[]($address)", result.text)
+        assertEquals(TextRange(1), result.selection)
+    }
+
+    @Test
+    fun linkAroundAMailAddress() {
+        assertEquals("x [](mailto:a@b.at)", insertLink(TextFieldValue("x mailto:a@b.at", TextRange(2, 15))).text)
+    }
+
+    @Test
+    fun linkAtTheCursor() {
+        val result = insertLink(TextFieldValue("Siehe ", TextRange(6)))
+        assertEquals("Siehe [](https://)", result.text)
+        assertEquals(TextRange(7), result.selection)
+    }
+}
