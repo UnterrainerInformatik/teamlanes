@@ -28,7 +28,7 @@ The machine-readable description is the OpenAPI document at `/q/openapi` (no tok
 | `PUT /api/boards/{name}` | | `201` / `200` board, `400` | Create a board before its first card, see [boards](#boards) |
 | `DELETE /api/boards/{name}` | | `204`, `400`, `404`, `409` | Delete a board without open cards, see [boards](#boards) |
 | `GET /api/boards/{name}/access` | | `200` access, `400`, `404` | The role that protects the board and its holders, see [protected boards](#protected-boards) |
-| `PUT /api/boards/{name}/access` | `{"role"}` | `200` access, `400`, `404`, `409` | Protect a board without cards with a role, change or remove it, see [protected boards](#protected-boards) |
+| `PUT /api/boards/{name}/access` | `{"role"}` | `200` access, `400`, `404`, `409` | Protect a board with a role (also one with cards; `409` only in open mode), change or remove it, see [protected boards](#protected-boards) |
 | `GET /api/lanes` | | `200` lane list | All lanes, for name mapping and person pickers |
 | `POST /api/lanes/sync` | | `200` lane list, `409`, `503` | Read the realm's users now; `409` in open mode |
 | `POST /api/people` | person | `201` lane + `Location`, `400`, `409` | Add a person (open mode), see [people in open mode](#people-in-open-mode) |
@@ -260,12 +260,15 @@ a row is public.
   `role` `null` and no members. A protected board answers only holders of its role; everybody else gets `404`.
 - **`PUT /api/boards/{name}/access`** with `{"role": "accounting"}` protects the board, `{"role": null}` makes it
   public again; the answer is the same as for `GET`. Rules:
-  - a public board can be protected only while it has no cards at all, open or done (`409` naming `board`); a board
-    that is not stored yet is stored;
+  - a public board can be protected whether or not it has cards; a board that is not stored yet is stored;
+  - its cards, open or done, keep their assignees; from then on they follow the rules below, so an assignee without
+    the role no longer sees them (board, own lane on other boards, personal board, `GET /api/cards/{id}` `404`) until
+    a holder reassigns them;
   - the caller must hold the new role (`400` naming `role`, also for a name that breaks the rules);
   - the role of a protected board is changed or removed only by a holder of it (`404` for everybody else);
   - `409` in open mode.
-  A change sends a new snapshot to the open streams.
+  A change sends a new snapshot to the open streams; a team board stream of a user without the new role is closed
+  instead, and its reconnect gets `404`.
 - **Invisible without the role:** `GET /api/board`, its stream, `GET /api/cards?board=`, `POST /api/cards`,
   `PUT`/`DELETE /api/boards/{name}` and every endpoint with the id of one of its cards (open or done) answer `404`;
   `GET /api/boards`, `GET /api/cards`, the done-cards search, the cards of other boards in person lanes,

@@ -147,8 +147,14 @@ Steps for a new protected board:
    subgroups hold it. Composite roles are not expanded by the server's member list (they still count in tokens).
 3. The holder signs in again (or waits for the next token refresh; access tokens live 5 minutes) and checks
    `GET /api/me`: `boardRoles` must list the role.
-4. The holder creates the board with `Neues Board …` in the web client (or `PUT /api/boards/{name}/access`, MCP
-   `set_board_access`). Only a board without any card can be protected, and only with a role the caller holds.
+4. The holder opens the board in the web client (`Board öffnen` on `/`, any new name starts an empty board), clicks
+   the open lock right after the board name in the header and chooses the role (or `PUT /api/boards/{name}/access`,
+   MCP `set_board_access`). The dialog offers only roles the caller holds, so nobody can lock themselves out; the
+   server refuses any other role. Locking stores a board that was not stored yet.
+5. A board that already has cards can be locked too. Its cards keep their assignees; a card assigned to someone
+   without the role disappears for that person (board, own lane, personal board, MCP) until a holder reassigns it in
+   that person's lane, which holders still see. The dialog warns about this when the board has open cards. A holder
+   changes the role or unlocks the board (`Alle`) with the closed lock in the same place.
 
 The server reads the holders of each protected board's role through the admin API (users of the role, members of
 groups that have it with their subgroups, a secondary account counting for its person), refreshed with every lane

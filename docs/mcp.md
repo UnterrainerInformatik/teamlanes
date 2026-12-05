@@ -36,7 +36,7 @@ Tools only (no resources, no prompts). Every result is the JSON of the matching 
 | `place_my_card` | `id`, `lane` (a personal lane name, any case), optional `position` (absent = the end) | `POST /api/me/cards/{id}/place`; the team board stays as it is |
 | `list_seasons` | none | `GET /api/seasons`: today's season and every season with `nextWindow` and `extraDates` |
 | `set_season_extra_dates` | `season` (id), `dates` (ISO dates) | `PUT /api/seasons/{id}/extra-dates`; replaces the whole list |
-| `set_board_access` | `board`, `role` (`""` = public) | `PUT /api/boards/{name}/access`: protect a board without cards with a client role the user holds |
+| `set_board_access` | `board`, `role` (`""` = public) | `PUT /api/boards/{name}/access`: protect a board (also one with cards) with a client role the user holds |
 | `add_person` | `displayName`, optional `email` | `POST /api/people`; open mode only |
 | `rename_person` | `username`, optional `displayName`, `email` | `PATCH /api/people/{username}`; open mode only |
 | `remove_person` | `username` | `DELETE /api/people/{username}`; open mode only |
@@ -79,9 +79,10 @@ Protected boards ([rest-api.md](rest-api.md#protected-boards)): every tool appli
 API, from the roles in the connection's token. `list_lanes` lists only the boards the user may see, each with `role`
 (`null` for a public board), and counts only their cards; a board or card the user may not see is a tool error like
 an unknown one (`There is no board 'x'.`, `Card 91 does not exist.`). The instructions say so and tell the LLM not to
-guess another board then but to ask the user. `set_board_access` protects a new board without cards; its description
-says that the role is a client role created in Keycloak by an administrator, that only a board without cards can be
-protected, and that the user must hold the role. No tool lists the user's roles; the LLM takes the name the user says.
+guess another board then but to ask the user. `set_board_access` protects a board, also one with cards; its
+description and the instructions say that the role is a client role created in Keycloak by an administrator, that the
+user must hold the role, and that cards of people without the role stay assigned to them but become invisible to
+them. No tool lists the user's roles; the LLM takes the name the user says.
 
 `get_my_board` and `place_my_card` work on the caller's personal board (see
 [rest-api.md](rest-api.md#personal-board)). The instructions add a paragraph: every person also has a personal board;

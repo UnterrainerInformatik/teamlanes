@@ -31,21 +31,19 @@ interface Strings {
 
     /** Label and tooltip of the delete button of an empty board in the board list. */
     val deleteBoard: String
-    /** `Neues Board …` next to `Board öffnen`, for callers with client roles. */
-    val newBoard: String
-    val newBoardTitle: String
-    val boardNameLabel: String
     /** Label of the role choice: `Nur für Rolle`. */
     val onlyForRole: String
     /** The choice that leaves a board public: `Alle`. */
     val everyone: String
-    /** `Zugriff …` in the user menu of a board. */
-    val boardAccess: String
+    /** Title of the access dialog opened from the header's lock. */
     fun boardAccessTitle(board: String): String
     /** The lock of a protected board for screen readers: `Nur für Rolle <role>`. */
     fun onlyForRoleNamed(role: String): String
+    /** The open lock of a public board for screen readers: `Für alle sichtbar`. */
+    val visibleToEveryone: String
+    /** The warning when a public board with cards is about to be protected by [role]. */
+    fun accessCardsWarning(role: String): String
     val save: String
-    val accessHasCards: String
     val accessRoleNotHeld: String
     val accessInvalidName: String
     val accessNotFound: String
@@ -111,10 +109,8 @@ interface Strings {
 
     /** The user menu entry to the personal board `/me`. */
     val myCards: String
-    /** The user menu entry on `/me` back to the board shown last. */
+    /** The header button on `/me` back to the board shown last. */
     val backToBoard: String
-    /** Why `Meine Karten` is disabled for a guest in open mode. */
-    val myCardsGuestHint: String
     val personalKiosk: String
     val personalGuest: String
     val personalLoading: String

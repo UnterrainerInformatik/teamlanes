@@ -9,8 +9,8 @@ import at.elitezettl.kanban.client.api.LaneKind
 import at.elitezettl.kanban.client.api.SnapshotStream
 import at.elitezettl.kanban.client.board.AccessChange
 import at.elitezettl.kanban.client.board.BoardStore
-import at.elitezettl.kanban.client.board.canChangeAccess
 import at.elitezettl.kanban.client.board.restrictToMembers
+import at.elitezettl.kanban.client.board.showsLock
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Role-protected boards: roles and marks from the server, creating and changing access, and the person picker. */
+/** Role-protected boards: roles and marks from the server, changing access, when the lock shows, and the person picker. */
 class BoardAccessTest {
 
     private val offen = LaneDto(LaneKind.OPEN, displayName = "Offen")
@@ -78,7 +78,7 @@ class BoardAccessTest {
     }
 
     @Test
-    fun newProtectedBoardSetsTheRole() = runTest {
+    fun lockingStoresTheRole() = runTest {
         var method: HttpMethod? = null
         var path: String? = null
         var body: String? = null
@@ -91,24 +91,10 @@ class BoardAccessTest {
             },
         )
 
-        assertEquals(AccessChange.Done, store.createBoard("accounting", "accounting"))
+        assertEquals(AccessChange.Done, store.setAccess("accounting", "accounting"))
         assertEquals(HttpMethod.Put, method)
         assertEquals("/api/boards/accounting/access", path)
         assertEquals("""{"role":"accounting"}""", body)
-    }
-
-    @Test
-    fun newPublicBoardIsOnlyStored() = runTest {
-        var path: String? = null
-        val store = store(
-            mockClient {
-                path = it.url.encodedPath
-                json("""{"name":"lager","openCardCount":0}""", HttpStatusCode.Created)
-            },
-        )
-
-        assertEquals(AccessChange.Done, store.createBoard("lager", null))
-        assertEquals("/api/boards/lager", path)
     }
 
     @Test
@@ -129,29 +115,22 @@ class BoardAccessTest {
     @Test
     fun refusalsAreShownInTheInterfaceLanguage() = runTest {
         suspend fun refusal(status: HttpStatusCode, body: String, texts: Strings = StringsDe) =
-            store(mockClient { json(body, status) }, texts).createBoard("cms", "accounting")
+            store(mockClient { json(body, status) }, texts).setAccess("cms", "accounting")
 
-        assertEquals(AccessChange.Refused(StringsDe.accessHasCards),
-            refusal(HttpStatusCode.Conflict, error(409, """{"board":"has cards"}""")))
         assertEquals(AccessChange.Refused(StringsDe.accessRoleNotHeld),
             refusal(HttpStatusCode.BadRequest, error(400, """{"role":"not yours"}""")))
         assertEquals(AccessChange.Refused(StringsEn.accessInvalidName),
             refusal(HttpStatusCode.BadRequest, error(400, """{"board":"invalid"}"""), StringsEn))
         assertEquals(AccessChange.Refused(StringsDe.accessNotFound), refusal(HttpStatusCode.NotFound, error(404)))
-        assertEquals("Nur ein Board ohne Karten kann geschützt werden.", StringsDe.accessHasCards)
         assertEquals("Nur für Rolle accounting", StringsDe.onlyForRoleNamed("accounting"))
     }
 
     @Test
-    fun accessEntryOnlyWhereTheCallerMayChangeIt() {
-        val protectedBoard = BoardDto(lanes = emptyList(), board = "accounting", role = "accounting", focus = true)
-        val emptyPublic = BoardDto(lanes = emptyList(), board = "neu", focus = false)
-        val busyPublic = BoardDto(lanes = emptyList(), board = "cms", focus = true)
-
-        assertTrue(canChangeAccess(protectedBoard, emptyList()))
-        assertTrue(canChangeAccess(emptyPublic, listOf("accounting")))
-        assertFalse(canChangeAccess(emptyPublic, emptyList()))
-        assertFalse(canChangeAccess(busyPublic, listOf("accounting")))
-        assertFalse(canChangeAccess(null, listOf("accounting")))
+    fun lockShowsForProtectedBoardsAndForCallersWithRoles() {
+        assertTrue(showsLock("accounting", emptyList()))
+        assertTrue(showsLock("accounting", listOf("accounting")))
+        assertTrue(showsLock(null, listOf("accounting")))
+        assertFalse(showsLock(null, emptyList()))
+        assertEquals("Für alle sichtbar", StringsDe.visibleToEveryone)
     }
 }

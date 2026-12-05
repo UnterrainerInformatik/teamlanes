@@ -108,6 +108,10 @@ sequenceDiagram
 - **The client reconnects** when the stream ends, with a fresh access token (refreshed from its refresh or offline
   token), and gets a new snapshot at once. With 5-minute access tokens that is a reconnect every few minutes, which
   the user never sees. Reconnect with a short back-off on errors as well (network loss, `503` during a deployment).
+- **A board locked meanwhile:** when a board gets a role the stream's user does not hold, the next flush closes that
+  team board stream instead of sending a snapshot, so the reconnect is answered `404` like any board the user may not
+  see. The web client then drops the board it showed (`EventLoop` reports `StreamNotFound`, `BoardStore` clears the
+  board) and keeps retrying with the back-off, so the board comes back if it is unlocked or the user gets the role.
 
 ## Why no `EventSource`
 

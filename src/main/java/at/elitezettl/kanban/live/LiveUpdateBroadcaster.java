@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import at.elitezettl.kanban.board.BoardAccess;
 import at.elitezettl.kanban.board.BoardService;
+import at.elitezettl.kanban.board.BoardVisibility;
 import at.elitezettl.kanban.card.ReadMarked;
 import at.elitezettl.kanban.personal.PersonalBoardService;
 import io.quarkus.scheduler.Scheduled;
@@ -40,7 +41,8 @@ import jakarta.ws.rs.sse.SseEventSink;
  * fresh view to that user's streams only. Personal board streams are held alongside: they get the user's personal
  * board after every card change and after a change of that user's personal board ({@link PersonalBoardChanged}).
  * Every view applies the board access of the client roles its stream was opened with (fixed for the stream's life,
- * which ends with the token).
+ * which ends with the token). A team board stream whose board was protected meanwhile with a role the user does not
+ * hold is closed instead, so the client's reconnect is answered like a board that does not exist.
  * <p>
  * All sending happens on one thread, so the snapshot sent on connect, the coalesced snapshots and the keepalives
  * reach each stream in the order they were produced, and the last snapshot after a burst always shows the latest
@@ -222,6 +224,12 @@ public class LiveUpdateBroadcaster {
             }
             try {
                 String json = jsonByView.computeIfAbsent(stream.view(), this::snapshotJson);
+                if (json == null) {
+                    // The board was protected meanwhile with a role the user does not hold: like a board that does
+                    // not exist, so the client's reconnect gets a 404
+                    close(stream);
+                    continue;
+                }
                 send(stream, snapshotEvent(stream.sse(), json));
             } catch (RuntimeException e) {
                 LOG.error("Could not send the board to an open stream", e);
@@ -229,12 +237,16 @@ public class LiveUpdateBroadcaster {
         }
     }
 
+    /** The snapshot of {@code view} as JSON, {@code null} for a team board the user may no longer see. */
     private String snapshotJson(View view) {
+        BoardVisibility visibility = boardAccess.forRoles(view.roles());
+        if (!view.personal() && !visibility.canSee(view.board())) {
+            return null;
+        }
         try {
             return mapper.writeValueAsString(view.personal()
-                    ? personalBoard.streamSnapshot(view.username(), view.board(), boardAccess.forRoles(view.roles()))
-                    : board.snapshot(view.username(), view.board(), view.kiosk(),
-                            boardAccess.forRoles(view.roles())));
+                    ? personalBoard.streamSnapshot(view.username(), view.board(), visibility)
+                    : board.snapshot(view.username(), view.board(), view.kiosk(), visibility));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

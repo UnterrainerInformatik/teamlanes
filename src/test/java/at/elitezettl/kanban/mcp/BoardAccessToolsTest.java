@@ -20,7 +20,8 @@ import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 
 /**
- * The MCP tools apply the same board access as the REST API, and set_board_access protects a new board.
+ * The MCP tools apply the same board access as the REST API, and set_board_access protects a board, with or
+ * without cards.
  */
 @QuarkusTest
 class BoardAccessToolsTest {
@@ -96,13 +97,13 @@ class BoardAccessToolsTest {
     }
 
     @Test
-    void boardWithCardsCannotBeProtected() {
+    void boardWithCardsIsProtected() {
         call(holder, "create_card", Map.of("text", "Drucker", "board", "cms"));
 
         ToolResponse response = call(holder, "set_board_access", Map.of("board", "cms", "role", "accounting"));
 
-        assertThat(response.isError()).isTrue();
-        assertThat(text(response)).contains("Only a board without cards can be protected");
+        assertThat(response.isError()).isFalse();
+        assertThat(JsonPath.from(text(response)).getString("role")).isEqualTo("accounting");
     }
 
     @Test

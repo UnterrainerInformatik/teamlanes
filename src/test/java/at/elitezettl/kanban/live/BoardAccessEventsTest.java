@@ -105,6 +105,26 @@ class BoardAccessEventsTest {
     }
 
     @Test
+    void streamOfABoardProtectedMeanwhileIsClosed() throws Exception {
+        given().auth().oauth2(HOLDER).contentType(ContentType.JSON)
+                .body(Map.of("text", "Zählerkasten", "board", "elektrik")).post("/api/cards").then().statusCode(201);
+        try (SseTestClient stream = SseTestClient.open(URI.create(events + "?board=elektrik"), Tokens.sina())) {
+            Message first = stream.nextSnapshot(WAIT);
+            assertThat(first).isNotNull();
+            assertThat(first.data()).contains("Zählerkasten");
+
+            given().auth().oauth2(HOLDER).contentType(ContentType.JSON).body(Map.of("role", "accounting"))
+                    .put("/api/boards/elektrik/access").then().statusCode(200);
+
+            assertThat(stream.nextSnapshot(WAIT)).isNull();
+            assertThat(stream.awaitEnd(WAIT)).isTrue();
+        }
+        try (SseTestClient again = SseTestClient.open(URI.create(events + "?board=elektrik"), Tokens.sina())) {
+            assertThat(again.status()).isEqualTo(404);
+        }
+    }
+
+    @Test
     void streamOfAnInvisibleBoardIsRefused() throws Exception {
         try (SseTestClient stream = SseTestClient.open(URI.create(events + "?board=accounting"), Tokens.sina())) {
             assertThat(stream.status()).isEqualTo(404);

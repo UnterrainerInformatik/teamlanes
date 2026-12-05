@@ -35,10 +35,11 @@ class EventLoop(
 
     /**
      * Keeps the stream of [view] open; runs until cancelled or until the token cannot be renewed (a sign-in has then
-     * been started).
+     * been started). [onNotFound] is called whenever the stream is answered with `404` (the board was locked with a
+     * role the caller does not hold); the loop keeps trying with the back-off.
      */
-    suspend fun run(view: BoardView, onSnapshot: suspend (BoardDto) -> Unit) =
-        keepOpen({ token, onAlive, snapshot -> stream.open(view, token, onAlive, snapshot) }, onSnapshot)
+    suspend fun run(view: BoardView, onNotFound: () -> Unit = {}, onSnapshot: suspend (BoardDto) -> Unit) =
+        keepOpen({ token, onAlive, snapshot -> stream.open(view, token, onAlive, snapshot) }, onSnapshot, onNotFound)
 
     /**
      * Keeps the personal board's stream ([personal], limited to [board] when given) open, with the same back-off,
@@ -54,6 +55,7 @@ class EventLoop(
     private suspend fun <T> keepOpen(
         open: suspend (token: String?, onAlive: () -> Unit, onSnapshot: suspend (T) -> Unit) -> Unit,
         onSnapshot: suspend (T) -> Unit,
+        onNotFound: () -> Unit = {},
     ) = coroutineScope {
         var watchdog: Job? = null
         fun startWatchdog() {
@@ -92,6 +94,8 @@ class EventLoop(
                 throw e
             } catch (_: StreamRejected) {
                 rejected = true
+            } catch (_: StreamNotFound) {
+                onNotFound()
             } catch (_: Exception) {
                 // Network error, server gone or token endpoint unreachable: retry after the back-off
             }

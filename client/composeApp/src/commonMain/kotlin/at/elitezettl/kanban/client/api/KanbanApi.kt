@@ -53,11 +53,6 @@ class KanbanApi(
         call(HttpMethod.Delete, "/api/boards/${name.encodeURLPathPart()}")
     }
 
-    /** Stores a board without cards (`201`, or `200` when it exists already). */
-    suspend fun createBoard(name: String) {
-        call(HttpMethod.Put, "/api/boards/${name.encodeURLPathPart()}")
-    }
-
     suspend fun boardAccess(name: String): BoardAccessDto =
         call(HttpMethod.Get, "/api/boards/${name.encodeURLPathPart()}/access").body()
 

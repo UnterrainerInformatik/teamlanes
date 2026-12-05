@@ -107,13 +107,40 @@ class BoardAccessTest {
     }
 
     @Test
-    void boardWithCardsCannotBeProtected() {
-        long id = createCard(asHolder(), "Zählerkasten", null, "elektrik");
-        asHolder().post("/api/cards/" + id + "/done").then().statusCode(200);
+    void boardWithCardsIsProtected() {
+        long open = createCard(asHolder(), "Zählerkasten", ANNA, "elektrik");
+        long done = createCard(asHolder(), "Sicherung", null, "elektrik");
+        asHolder().post("/api/cards/" + done + "/done").then().statusCode(200);
 
-        asHolder().body(Map.of("role", ACCOUNTING)).put("/api/boards/elektrik/access").then().statusCode(409)
-                .body("fields", hasKey("board"));
-        asSina().get("/api/boards/elektrik/access").then().statusCode(200).body("role", nullValue());
+        asHolder().body(Map.of("role", ACCOUNTING)).put("/api/boards/elektrik/access").then().statusCode(200)
+                .body("role", equalTo(ACCOUNTING));
+
+        asHolder().get("/api/cards/" + open).then().statusCode(200).body("board", equalTo("elektrik"))
+                .body("assignee", equalTo(ANNA));
+        asHolder().get("/api/cards/" + done).then().statusCode(200).body("board", equalTo("elektrik"));
+        asSina().get("/api/boards/elektrik/access").then().statusCode(404);
+    }
+
+    @Test
+    void assigneeWithoutTheRoleLosesTheCard() {
+        long hidden = createCard(asHolder(), "Zählerkasten", SINA, "elektrik");
+        createCard(asHolder(), "Drucker", SINA, "cms");
+
+        protect("elektrik");
+
+        asSina().queryParam("board", "elektrik").get("/api/board").then().statusCode(404);
+        JsonPath cms = asSina().queryParam("board", "cms").get("/api/board").then().statusCode(200).extract()
+                .jsonPath();
+        assertThat(cms.getList("lanes.find { it.username == '" + SINA + "' }.cards.title"))
+                .containsExactly("Drucker");
+        JsonPath personal = asSina().get("/api/me/board").then().statusCode(200).extract().jsonPath();
+        assertThat(personal.getList("lanes.cards.flatten().title")).containsExactly("Drucker");
+        asSina().get("/api/cards/" + hidden).then().statusCode(404);
+
+        asHolder().get("/api/cards/" + hidden).then().statusCode(200).body("assignee", equalTo(SINA));
+        JsonPath holderView = asHolder().queryParam("board", "elektrik").get("/api/board").jsonPath();
+        assertThat(holderView.getList("lanes.find { it.username == '" + SINA + "' }.cards.title"))
+                .contains("Zählerkasten");
     }
 
     @Test

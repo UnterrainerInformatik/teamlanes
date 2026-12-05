@@ -190,12 +190,8 @@ A board is a name on the card (see [rest-api.md](rest-api.md#boards)); the addre
   list (only when loading failed, since `cms` always exists) says how to open a board. A protected board (`role` of
   `GET /api/boards`) shows a lock and its role before the counts (`RoleMark`; screen readers hear
   `Nur für Rolle accounting`).
-- **`Neues Board …`** (only when `boardRoles` of `GET /api/me` is not empty) stands next to `Öffnen` and opens
-  `NewBoardDialog` (`board/BoardAccessDialogs.kt`): `Name` (lowercased while typing) and `Nur für Rolle` with `Alle`
-  and every role of `boardRoles`. `Anlegen` calls `PUT /api/boards/{name}/access` for a role (which also stores the
-  board) or `PUT /api/boards/{name}` for `Alle`, then opens the board. A refusal stays in the dialog in the interface
-  language: `Nur ein Board ohne Karten kann geschützt werden.` (`409`), `Diese Rolle hast du nicht.` (`400` naming
-  `role`), an invalid name (`400` naming `board`), or no access (`404`).
+- **A new board** is opened by typing its name into `Board öffnen`; the board list offers no other way to create
+  one. It is locked afterwards from the lock in its header (see Header and the access dialog under User menu).
   The entries (fixed height) stand in columns of equal width, filled top to bottom, then left to right, in name order:
   one column (560 dp wide, like the field above) while all fit into the height below the field, otherwise as many
   columns of about 280 dp as needed, each holding as many entries as fit the height; when the width allows fewer
@@ -217,9 +213,15 @@ flowchart LR
 - **Navigation** stays inside the page (`history.pushState`); back and forward re-read the address. Switching boards
   closes the event stream of the old board and opens one for the new board (`BoardStore` holds one board at a time;
   snapshot and stream carry `board`, and `kiosk=1` in kiosk mode).
-- **Header:** the board name instead of `Kanban`; outside the kiosk a click on it opens `/`. A protected board
-  (`role` of the snapshot) shows the lock and its role after the name, also at the wall. `n überfällig` and the
-  unread icon use the snapshot's counts, which with `focus` count this board's cards only.
+- **Header:** the board name instead of `Kanban`; outside the kiosk a click on it opens `/`. Right after the name
+  stands the board's lock (`LockButton` in `board/Header.kt`), a pill like the name: a closed lock and the role
+  (`role` of the snapshot; truncated at 96 dp on the phone, 200 dp otherwise) for a protected board, an open lock for
+  a public one. Screen readers hear `Nur für Rolle accounting` or `Für alle sichtbar`. The open lock shows only when
+  `boardRoles` of `GET /api/me` is not empty, so a caller without roles sees no lock on a public board
+  (`showsLock` in `BoardScreen.kt`); a click opens the access dialog. At the wall only a protected board shows its
+  lock and role, not clickable; open mode shows no lock. `Meine Karten` stands between `+ Karte` and the user menu
+  (see User menu). `n überfällig` and the unread icon use the snapshot's counts, which with `focus` count this
+  board's cards only.
 - **New cards** go to the open board (`board` in `POST /api/cards`). The card dialog of a foreign card shows its board
   as a read-only line `Board`; there is no field to change it.
 - Assets are referenced with absolute paths, so every board path loads the same bundle; nginx already serves
@@ -321,20 +323,25 @@ flowchart LR
 - **Phone** (< 600 dp): one lane at a time, a tab row with lane names and counts, swipe between lanes.
 - **Themes:** Material 3 light and dark. `System`, `Hell` or `Dunkel` is chosen in the user menu and stored in
   `localStorage` under `kanban.theme` (removed for `System`).
-- **Phone header:** icons only (overdue count, `+`, the person icon of the user menu), with narrower icon buttons and
+- **Phone header:** icons only (overdue count, `+`, `Meine Karten`, the person icon of the user menu; the role of the
+  lock truncates first), with narrower icon buttons and
   spacing so all of them fit into 360 dp.
 
 ## User menu
 
-The personal controls sit in one `DropdownMenu` at the right end of the header, after `+ Karte` (`UserMenu` in
-`board/Header.kt`, spec `web-user-menu`). The anchor is the signed-in person's display name (open mode: the chosen
+`Meine Karten` is a header button between `+ Karte` and the user menu (`MyCardsButton` in `board/Header.kt`, an
+outlined button with `ViewColumn`; on the phone only the icon, labelled for screen readers). On `/me` the same place
+holds `← Zurück zum Board`, which goes back to the board shown last (the board list when none was). For a guest in
+open mode without a chosen person the click opens `Ich bin …`; once a person is chosen it opens `/me`. The kiosk
+header has no such button.
+
+The other personal controls sit in one `DropdownMenu` at the right end of the header, after `Meine Karten`
+(`UserMenu` in `board/Header.kt`, spec `web-user-menu`). The anchor is the signed-in person's display name (open mode: the chosen
 person, or `Gast`) with a drop-down arrow; on the phone, and before `/api/me` has answered, it is a person icon.
 Kiosk mode keeps only the person icon (see below).
 
 ```
-  ▥ Meine Karten            (on /me: ← Zurück zum Board)
     Erledigte Karten
-  🔒 Zugriff …              (see below)
 ──────────────
   Ich bin …                 (open mode only)
   Personen verwalten …      (open mode only)
@@ -367,9 +374,6 @@ Verwaltung                  (section title, disabled; administrators only)
   ⇥ Abmelden                (Keycloak mode only)
 ```
 
-- `Meine Karten` opens the personal board `/me`; on `/me` the entry reads `Zurück zum Board` and goes back to the
-  board shown last (the board list when none was). For a guest in open mode it is disabled with the hint
-  `Zuerst „Ich bin …“ wählen`.
 - Every choice closes the menu; a click outside or `Esc` closes it without a change.
 - The theme is a one-line three-way switch (`SingleChoiceSegmentedButtonRow`); choosing one calls `onSelectTheme(ThemeMode)` up to `App.kt`, which
   applies and stores it.
@@ -380,7 +384,7 @@ Verwaltung                  (section title, disabled; administrators only)
   and the six languages, each named in its own language, the current choice checked; a choice applies at once, is
   stored per browser (see Languages) and closes the list and the menu, while `Esc` or a click outside closes only the
   list.
-- In open mode `Ich bin …` and `Personen verwalten …` follow `Meine Karten` and `Erledigte Karten`, and `Abmelden` is
+- In open mode `Ich bin …` and `Personen verwalten …` follow `Erledigte Karten`, and `Abmelden` is
   left out (see Open mode).
 - `Erledigte Karten` opens `/done?board=<the open board>`, on `/me` `/done` with the board filter of `/me` if one is
   set (see Done cards); the kiosk menu has no such entry.
@@ -388,11 +392,18 @@ Verwaltung                  (section title, disabled; administrators only)
   keeps the height of a menu item). `Kiosk-Modus` sets `kiosk=1` in the address and keeps the other parameters
   (`Router.setKiosk`, nothing stored). `Saison-Deko` turns the seasonal decoration on or off in this browser
   (`localStorage` key `kanban.seasonDecoration`, `off` or absent).
-- `Zugriff …` (`BoardAccessDialog`) appears on a board when it is protected (the caller then holds its role, else the
-  board would be `404`), or when it is public, has no open cards (`focus` false) and the caller has `boardRoles`; never
-  in kiosk or open mode (`canChangeAccess` in `BoardScreen.kt`). The dialog lists `Alle` and the caller's roles plus
-  the current one; `Speichern` calls `PUT /api/boards/{name}/access`, the header follows with the next snapshot. A
-  refusal (done cards on the board, role not held) stays in the dialog.
+- **Access dialog** (`BoardAccessDialog` in `board/BoardAccessDialogs.kt`, title `Zugriff: <board>`): opened from the
+  header's lock, never from the user menu. It lists `Alle` and only the caller's own `boardRoles`, so nobody can lock
+  themselves out; a protected board shows its current role as chosen (a holder has it in `boardRoles`). `Speichern`
+  calls `PUT /api/boards/{name}/access` (which also stores a board that is not stored yet), the header follows with
+  the next snapshot. Choosing a role for a public board with open cards (`focus`) adds the warning `Karten von
+  Personen ohne die Rolle accounting bleiben bei ihnen, sind für sie aber nicht mehr sichtbar.` A refusal stays in the
+  dialog in the interface language: `Diese Rolle hast du nicht.` (`400` naming `role`), an invalid name (`400` naming
+  `board`), or no access (`404`).
+- **Locked while open:** when a board is locked with a role a viewer does not hold, the server closes that viewer's
+  event stream; the reconnect is answered `404` like any board the caller may not see. The client then drops the last
+  snapshot and shows `Board wird geladen …` as for a board that does not exist, retrying with the back-off (see
+  [live-updates.md](live-updates.md#keepalive-and-token-expiry)).
 - **Person picker on a protected board:** `BoardStore.loadPeople` keeps only `Offen` and the `members` of
   `GET /api/boards/{name}/access` (`restrictToMembers`), so the picker and the quick picks of the card dialog offer
   nobody the server would refuse.
@@ -429,7 +440,7 @@ team board.
 - **Screen:** `PersonalBoardScreen` reuses the header, filter row, `WideBoard` / `PhoneBoard`, `LaneColumn`,
   `CardTile`, `DragState`, `DropBar`, `CardDialog` and `PersonPicker` of the team board, with `CardStyle.PERSONAL`:
   every lane in the person's colour, the board badge on every card, no personal-lane label (the lane says it). The
-  header title is `Meine Karten`, without `+ Karte`.
+  header title is `Meine Karten`, without `+ Karte`; the header button reads `Zurück zum Board`.
 - **Lanes:** each lane head has a menu (⋮) with `Umbenennen`, `Nach links`, `Nach rechts` and `Löschen`; moves that
   are not possible are disabled, and `Löschen` is disabled for the last lane. Deleting asks first and says where the
   cards go (`Die Spalte „Wartet“ wird gelöscht. Ihre 2 Karten kommen ans Ende von „Eingang“.`; the count is that of
@@ -957,7 +968,8 @@ In the text field `Ctrl+Entf` therefore no longer deletes the next word; `Ctrl+B
 one. On a Mac keyboard `Delete` is backspace, so the delete shortcut is PC only.
 
 Errors: validation errors (`400`) appear at the dialog field they belong to (for example the 100000-character limit);
-`404` and `409` and anything else appear as a short notice. The last board the server sent stays on screen.
+`404` and `409` and anything else appear as a short notice. The last board the server sent stays on screen, except
+when its event stream answers `404` (the board was locked with a role the caller does not hold).
 
 ## Delivery
 

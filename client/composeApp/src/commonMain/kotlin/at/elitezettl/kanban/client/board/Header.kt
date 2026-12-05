@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -62,10 +63,16 @@ import at.elitezettl.kanban.client.theme.LocalBoardColors
 import at.elitezettl.kanban.client.theme.ThemeMode
 
 /**
- * The first entry of the user menu: `Meine Karten` on a board, `Zurück zum Board` on the personal board
- * ([onPersonal]); [enabled] is `false` for a guest in open mode, who sees it greyed with a hint.
+ * The header button between `+ Karte` and the user menu: `Meine Karten` on a board, `Zurück zum Board` on the personal
+ * board ([onPersonal]); [enabled] is `false` for a guest in open mode, whose click opens `Ich bin …` instead.
  */
 class MyCardsEntry(val onPersonal: Boolean, val enabled: Boolean, val onClick: () -> Unit)
+
+/**
+ * The lock after the board name: closed with [role] for a protected board, open for a public one (`null`); a click
+ * calls [onClick], which is `null` at the wall.
+ */
+class AccessLock(val role: String?, val onClick: (() -> Unit)?)
 
 /** The entries of the user menu that only open mode has: `Ich bin …` and `Personen verwalten …`. */
 class OpenModeMenu(val onChoosePerson: () -> Unit, val onManagePeople: () -> Unit)
@@ -84,9 +91,9 @@ class AdminMenu(val onOpenSeasonDates: () -> Unit, val onOpenTestMail: () -> Uni
  * a person icon; at the wall ([kiosk]) only board name, overdue count and indicator are shown. [freeSpace] goes on
  * the free space between texts and controls, where the seasonal decoration draws. [onOpenPage] opens the help
  * overview in a new tab. While [unreadCount] is above 0 an icon with the count stands at the right end; [onOpenUnread]
- * opens the first unread card. [myCards] is the first entry of the user menu; without [showNewCard] (the personal
- * board) `+ Karte` is left out. A protected board ([boardRole]) shows a lock and its role after the name; with
- * [onOpenAccess] the user menu offers `Zugriff …`.
+ * opens the first unread card. [myCards] is the button between `+ Karte` and the user menu (only its icon on a
+ * phone); without [showNewCard] (the personal board) `+ Karte` is left out. With [access] the board's lock follows the
+ * name.
  */
 @Composable
 fun Header(
@@ -115,8 +122,7 @@ fun Header(
     freeSpace: Modifier = Modifier,
     myCards: MyCardsEntry? = null,
     showNewCard: Boolean = true,
-    boardRole: String? = null,
-    onOpenAccess: (() -> Unit)? = null,
+    access: AccessLock? = null,
 ) {
     val colors = LocalBoardColors.current
     val toBoardListLabel = "${strings.toBoardList}: ${boardName.orEmpty()}"
@@ -141,14 +147,7 @@ fun Header(
                     .padding(horizontal = 12.dp, vertical = 2.dp)
             },
         )
-        boardRole?.let {
-            RoleMark(
-                it,
-                Modifier.widthIn(max = if (compact) 96.dp else 200.dp),
-                iconSize = if (compact) 16.dp else 20.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        access?.let { LockButton(it, compact) }
         if (overdueCount > 0) {
             Surface(shape = RoundedCornerShape(50), color = colors.overdue) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -198,11 +197,13 @@ fun Header(
                     }
                 }
             }
+            myCards?.let { entry ->
+                MyCardsButton(entry, compact, onGuestClick = openMode?.onChoosePerson ?: {})
+            }
             UserMenu(
                 name.takeUnless { compact }, themeMode, onSelectTheme, onSignOut, onOpenPage,
                 decorationOn, onSelectDecoration, kiosk = false, onSetKiosk = onSetKiosk,
-                openMode = openMode, notifications = notifications, admin = admin, myCards = myCards,
-                onOpenDone = onOpenDone, onOpenAccess = onOpenAccess,
+                openMode = openMode, notifications = notifications, admin = admin, onOpenDone = onOpenDone,
             )
             if (unreadCount > 0) UnreadButton(unreadCount, onOpenUnread)
         }
@@ -222,6 +223,62 @@ fun SeasonalHeader(decoration: DecorationState?, content: @Composable () -> Unit
     }
 }
 
+/**
+ * The board's lock as a pill: a closed lock and the role (truncated) for a protected board, an open lock for a public
+ * one, heard as `Nur für Rolle <role>` / `Für alle sichtbar`. Clickable only with [AccessLock.onClick].
+ */
+@Composable
+private fun LockButton(lock: AccessLock, compact: Boolean) {
+    val label = lock.role?.let(strings::onlyForRoleNamed) ?: strings.visibleToEveryone
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val onClick = lock.onClick
+    Row(
+        Modifier.widthIn(max = if (compact) 96.dp else 200.dp)
+            .clip(RoundedCornerShape(50))
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = label
+                if (onClick != null) role = Role.Button
+            }
+            .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            if (lock.role != null) Icons.Lock else Icons.LockOpen,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(if (compact) 16.dp else 20.dp),
+        )
+        lock.role?.let {
+            Text(it, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * `Meine Karten` (or `Zurück zum Board` on the personal board) as an outlined button, only its icon on a phone
+ * ([compact]); a guest's click ([MyCardsEntry.enabled] false) calls [onGuestClick].
+ */
+@Composable
+private fun MyCardsButton(entry: MyCardsEntry, compact: Boolean, onGuestClick: () -> Unit) {
+    val label = if (entry.onPersonal) strings.backToBoard else strings.myCards
+    val icon = if (entry.onPersonal) Icons.ArrowBack else Icons.ViewColumn
+    val onClick = if (entry.enabled || entry.onPersonal) entry.onClick else onGuestClick
+    if (compact) {
+        IconButton(onClick = onClick) {
+            Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary)
+        }
+    } else {
+        OutlinedButton(onClick = onClick) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, maxLines = 1)
+        }
+    }
+}
+
 /** The unread icon with [count] as a badge; the label names the count for screen readers. */
 @Composable
 private fun UnreadButton(count: Int, onClick: () -> Unit) {
@@ -237,7 +294,7 @@ private fun UnreadButton(count: Int, onClick: () -> Unit) {
  * The signed-in person's [name] with a drop-down arrow, or a person icon without a name (phone, or before `/api/me`
  * answers). The menu holds `KI-Tools verbinden …` (the help overview), the theme choice with the current [themeMode]
  * checked, the switches `Kiosk-Modus` ([kiosk]) and `Saison-Deko` ([decorationOn]), and `Abmelden`; every choice
- * closes it. [myCards] comes first of all, then `Erledigte Karten` ([onOpenDone], when given). In open mode
+ * closes it. `Erledigte Karten` ([onOpenDone], when given) comes first. In open mode
  * ([openMode]) `Ich bin …` and `Personen verwalten …` follow and `Abmelden` is left out. With [notifications] (the
  * server sends mail to the caller) the section `Benachrichtigungen` follows `Ansicht`, and for an administrator
  * ([admin]) the section `Verwaltung` with `Termine …` and `Test-Mail …` after that. In kiosk mode it holds the two
@@ -257,9 +314,7 @@ private fun UserMenu(
     openMode: OpenModeMenu?,
     notifications: NotificationsMenu? = null,
     admin: AdminMenu? = null,
-    myCards: MyCardsEntry? = null,
     onOpenDone: (() -> Unit)? = null,
-    onOpenAccess: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     fun choose(action: () -> Unit) {
@@ -283,22 +338,14 @@ private fun UserMenu(
                 SwitchItem(strings.seasonTitle, decorationOn) { choose { onSelectDecoration(!decorationOn) } }
                 return@DropdownMenu
             }
-            if (myCards != null) MyCardsItem(myCards) { choose(myCards.onClick) }
             if (onOpenDone != null) {
                 DropdownMenuItem(
                     text = { Text(strings.doneCards) },
                     onClick = { choose(onOpenDone) },
                     leadingIcon = { Spacer(Modifier.size(24.dp)) },
                 )
+                HorizontalDivider()
             }
-            if (onOpenAccess != null) {
-                DropdownMenuItem(
-                    text = { Text(strings.boardAccess) },
-                    onClick = { choose(onOpenAccess) },
-                    leadingIcon = { Icon(Icons.Lock, contentDescription = null) },
-                )
-            }
-            if (myCards != null || onOpenDone != null || onOpenAccess != null) HorizontalDivider()
             if (openMode != null) {
                 DropdownMenuItem(
                     text = { Text(strings.choosePerson) },
@@ -369,28 +416,6 @@ private fun UserMenu(
             }
         }
     }
-}
-
-/** `Meine Karten` or `Zurück zum Board`; disabled with the hint to choose a person first for a guest. */
-@Composable
-private fun MyCardsItem(entry: MyCardsEntry, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = {
-            if (entry.enabled || entry.onPersonal) {
-                Text(if (entry.onPersonal) strings.backToBoard else strings.myCards)
-            } else {
-                Column {
-                    Text(strings.myCards)
-                    Text(strings.myCardsGuestHint, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        onClick = onClick,
-        enabled = entry.enabled || entry.onPersonal,
-        leadingIcon = {
-            Icon(if (entry.onPersonal) Icons.ArrowBack else Icons.ViewColumn, contentDescription = null)
-        },
-    )
 }
 
 /** A menu entry with a switch at its end showing [checked]; a click anywhere on it calls [onToggle]. */

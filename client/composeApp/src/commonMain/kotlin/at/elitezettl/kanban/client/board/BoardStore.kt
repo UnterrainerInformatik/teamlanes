@@ -200,7 +200,7 @@ class BoardStore(
     private fun reconnect(target: BoardView) {
         stream?.cancel()
         _board.value = null
-        stream = scope.launch { events.run(target) { show(it) } }
+        stream = scope.launch { events.run(target, ::notFound) { show(it) } }
     }
 
     /**
@@ -212,7 +212,15 @@ class BoardStore(
         stream?.cancel()
         _view.value = target
         _board.value = null
-        stream = scope.launch { events.run(target) { show(it) } }
+        stream = scope.launch { events.run(target, ::notFound) { show(it) } }
+    }
+
+    /**
+     * The open board's stream was answered with `404`: the caller may not see the board (it was locked with a role
+     * they do not hold), so its last snapshot goes, as for a board that does not exist.
+     */
+    private fun notFound() {
+        _board.value = null
     }
 
     /** Closes the open board's stream, for the board list. */
@@ -322,18 +330,11 @@ class BoardStore(
     }
 
     /**
-     * `Anlegen` of `Neues Board …`: protects the board [name] with [role] (which also stores it) or, for `null`, only
-     * stores it. A refusal comes back in the interface language.
+     * The access dialog: protects the board [name] with [role] (which also stores an unstored board), or makes it
+     * public with `null`. A refusal comes back in the interface language.
      */
-    suspend fun createBoard(name: String, role: String?): AccessChange = accessChange {
-        if (role == null) api.createBoard(name) else api.setBoardAccess(name, role)
-    }
-
-    /** `Zugriff …`: protects the board [name] with [role], or makes it public with `null`. */
-    suspend fun setAccess(name: String, role: String?): AccessChange = accessChange { api.setBoardAccess(name, role) }
-
-    private suspend fun accessChange(command: suspend () -> Unit): AccessChange = try {
-        command()
+    suspend fun setAccess(name: String, role: String?): AccessChange = try {
+        api.setBoardAccess(name, role)
         AccessChange.Done
     } catch (e: CancellationException) {
         throw e
@@ -471,13 +472,12 @@ internal fun restrictToMembers(people: List<LaneDto>, members: List<String>): Li
     return people.filter { it.kind == LaneKind.OPEN || it.username in holders }
 }
 
-/** Why a board could not be created or its access changed, in the language of [texts]. */
+/** Why the access of a board could not be changed, in the language of [texts]. */
 internal fun accessRefusal(e: ApiException, texts: Strings): String = when {
-    e is ApiException.Conflict -> texts.accessHasCards
     e is ApiException.Invalid && "role" in e.fields -> texts.accessRoleNotHeld
     e is ApiException.Invalid -> texts.accessInvalidName
     e is ApiException.NotFound -> texts.accessNotFound
-    else -> failureText(e, texts, conflict = texts.accessHasCards)
+    else -> failureText(e, texts, conflict = "${texts.noticeFailed} 409: ${e.message.orEmpty()}")
 }
 
 /** Why the test mail was not sent, in the language of [texts]. */

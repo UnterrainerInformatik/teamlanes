@@ -206,9 +206,8 @@ fun BoardScreen(
                         enabled = !(store.openMode && me != null && me?.username == null),
                         onClick = onOpenPersonal,
                     ),
-                    boardRole = board?.role,
-                    onOpenAccess = { editingAccess = true }
-                        .takeIf { !store.openMode && canChangeAccess(board, me?.boardRoles.orEmpty()) },
+                    access = board?.takeIf { !store.openMode && showsLock(it.role, me?.boardRoles.orEmpty()) }
+                        ?.let { AccessLock(it.role) { editingAccess = true } },
                 )
                 }
                 val current = board
@@ -260,7 +259,7 @@ fun BoardScreen(
     if (seasonDates) SeasonDatesDialog(store, onClose = { seasonDates = false })
     if (testMail) TestMailDialog(store, me?.email, onClose = { testMail = false })
     board?.takeIf { editingAccess }?.let { current ->
-        BoardAccessDialog(store, current.board, current.role, me?.boardRoles.orEmpty(),
+        BoardAccessDialog(store, current.board, current.role, me?.boardRoles.orEmpty(), hasCards = current.focus,
             onClose = { editingAccess = false })
     }
     if (choosingPerson) ChoosePersonDialog(store, onClose = { choosingPerson = false })
@@ -436,12 +435,7 @@ internal fun DragPreview(
 }
 
 /**
- * Whether `Zugriff …` is offered for [board]: a protected board is only shown to holders of its role, who may change
- * it; a public board only while it has no open cards and the caller has [boardRoles] (the server also refuses a board
- * with done cards).
+ * Whether the header shows the lock of a board protected by [role] (`null`: public): a protected board is only shown
+ * to holders of its role, who may change it; a public board only to a caller with [boardRoles] to lock it with.
  */
-internal fun canChangeAccess(board: BoardDto?, boardRoles: List<String>): Boolean = when {
-    board == null -> false
-    board.role != null -> true
-    else -> !board.focus && boardRoles.isNotEmpty()
-}
+internal fun showsLock(role: String?, boardRoles: List<String>): Boolean = role != null || boardRoles.isNotEmpty()

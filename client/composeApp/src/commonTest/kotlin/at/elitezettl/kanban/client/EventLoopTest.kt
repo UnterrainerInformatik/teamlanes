@@ -4,6 +4,7 @@ import at.elitezettl.kanban.client.api.BoardDto
 import at.elitezettl.kanban.client.api.BoardView
 import at.elitezettl.kanban.client.api.EventLoop
 import at.elitezettl.kanban.client.api.SnapshotStream
+import at.elitezettl.kanban.client.api.StreamNotFound
 import at.elitezettl.kanban.client.api.StreamRejected
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -166,6 +167,19 @@ class EventLoopTest {
         job.cancel()
         assertEquals(listOf<String?>("token-1", "token-2"), stream.tokens)
         assertEquals(1, tokens.refreshes)
+    }
+
+    @Test
+    fun boardLockedMeanwhileReportsNotFoundAndKeepsTrying() = runTest {
+        val shown = mutableListOf<String>()
+        val stream = ScriptedStream(
+            this,
+            listOf({ throw StreamNotFound() }, { snapshot(board); awaitCancellation() }),
+        )
+        val job = launch { EventLoop(stream, FakeTokens()).run(VIEW, { shown += "gone" }) { shown += "board" } }
+        advanceTimeBy(5_000)
+        job.cancel()
+        assertEquals(listOf("gone", "board"), shown)
     }
 
     @Test

@@ -265,8 +265,9 @@ public class KanbanTools {
     @Tool(name = "set_board_access", description = "Protects a board with a role, so that only people who hold the "
             + "role see it and its cards, or makes it public again. The role is a client role of cms-kanban that an "
             + "administrator created in Keycloak and gave to people or groups there; the user's roles are not "
-            + "listed by any tool, so take the role name the user says. Only a board without any card can be "
-            + "protected (a new board), and only with a role the user holds; the role of a protected board can be "
+            + "listed by any tool, so take the role name the user says. A board is protected, with or without "
+            + "cards, only with a role the user holds; cards of people without the role stay assigned to them but "
+            + "become invisible to them until a holder reassigns them. The role of a protected board can be "
             + "changed or removed only by a holder of it. Returns board, role and members (the people who hold the "
             + "role; cards of the board can be assigned only to them).")
     public ToolResponse setBoardAccess(

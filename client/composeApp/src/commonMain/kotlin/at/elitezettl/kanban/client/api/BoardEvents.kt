@@ -18,7 +18,7 @@ fun interface SnapshotStream {
      * Opens the stream of [view] with [token] and calls [onSnapshot] for every `snapshot` event until the server ends the
      * stream (normal return). [onAlive] is called whenever anything arrives (the response, any event, a keepalive
      * comment), so a stream that hangs without ending can be told apart from a quiet board. Throws
-     * [StreamRejected] on `401` and any other exception on failure.
+     * [StreamRejected] on `401`, [StreamNotFound] on `404` and any other exception on failure.
      */
     suspend fun open(view: BoardView, token: String?, onAlive: () -> Unit, onSnapshot: suspend (BoardDto) -> Unit)
 }
@@ -30,6 +30,9 @@ fun interface PersonalSnapshotStream {
 
 /** The stream was answered with `401`: the token must be refreshed before the next attempt. */
 class StreamRejected : Exception("event stream rejected the token")
+
+/** The stream was answered with `404`: the caller may not see the board (any more), as if it did not exist. */
+class StreamNotFound : Exception("event stream of an invisible board")
 
 /**
  * `GET /api/board/events` (and, through [personal], `GET /api/me/board/events`) through Ktor's SSE client, which can send the bearer header (the browser's `EventSource`
@@ -81,8 +84,11 @@ class BoardEvents(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SSEClientException) {
-            if (e.response?.status == HttpStatusCode.Unauthorized) throw StreamRejected()
-            throw e
+            when (e.response?.status) {
+                HttpStatusCode.Unauthorized -> throw StreamRejected()
+                HttpStatusCode.NotFound -> throw StreamNotFound()
+                else -> throw e
+            }
         }
     }
 

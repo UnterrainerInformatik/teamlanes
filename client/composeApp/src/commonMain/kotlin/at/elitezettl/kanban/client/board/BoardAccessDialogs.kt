@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,7 +32,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import at.elitezettl.kanban.client.boardPath
 import at.elitezettl.kanban.client.strings
 import at.elitezettl.kanban.client.theme.Icons
 import kotlinx.coroutines.launch
@@ -88,72 +86,10 @@ private fun RoleChoice(roles: List<String>, selected: String?, enabled: Boolean,
 }
 
 /**
- * `Neues Board …`: `Name` (lowercased while typing) and `Nur für Rolle` with `Alle` and every role of [roles].
- * `Anlegen` stores the board, protected by the chosen role, and calls [onOpen] with its address; a refusal stays in
- * the dialog in the interface language.
- */
-@Composable
-fun NewBoardDialog(store: BoardStore, roles: List<String>, onOpen: (String) -> Unit, onClose: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf("") }
-    var role by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var refusal by remember { mutableStateOf<String?>(null) }
-
-    fun create() {
-        val board = name.trim()
-        if (board.isEmpty() || busy) return
-        busy = true
-        refusal = null
-        scope.launch {
-            when (val result = store.createBoard(board, role)) {
-                AccessChange.Done -> {
-                    onClose()
-                    onOpen(boardPath(board))
-                }
-                is AccessChange.Refused -> refusal = result.message
-            }
-            busy = false
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(strings.newBoardTitle) },
-        confirmButton = {
-            Button(onClick = ::create, enabled = name.isNotBlank() && !busy) { Text(strings.create) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(strings.cancel) } },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it.lowercase()
-                        refusal = null
-                    },
-                    label = { Text(strings.boardNameLabel) },
-                    placeholder = { Text(strings.openBoardHint) },
-                    singleLine = true,
-                    enabled = !busy,
-                    isError = refusal != null,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                RoleChoice(roles, role, enabled = !busy) {
-                    role = it
-                    refusal = null
-                }
-                refusal?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        },
-    )
-}
-
-/**
- * `Zugriff …` of board [board], protected by [current] (`null`: public): `Alle` or one of [roles]; `Speichern` sets
- * it and closes the dialog, the header follows with the next snapshot. A refusal stays in the dialog.
+ * The access dialog of board [board], opened from the header's lock, protected by [current] (`null`: public): `Alle`
+ * or one of the caller's own [roles], so nobody locks themselves out; `Speichern` sets it and closes the dialog, the
+ * header follows with the next snapshot. Choosing a role for a public board that [hasCards] adds a warning that cards
+ * of people without the role become invisible to them. A refusal stays in the dialog.
  */
 @Composable
 fun BoardAccessDialog(
@@ -161,6 +97,7 @@ fun BoardAccessDialog(
     board: String,
     current: String?,
     roles: List<String>,
+    hasCards: Boolean,
     onClose: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -190,9 +127,12 @@ fun BoardAccessDialog(
         dismissButton = { TextButton(onClick = onClose) { Text(strings.cancel) } },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoleChoice((roles + listOfNotNull(current)).distinct().sorted(), role, enabled = !busy) {
+                RoleChoice(roles.sorted(), role, enabled = !busy) {
                     role = it
                     refusal = null
+                }
+                if (current == null && role != null && hasCards) {
+                    Text(strings.accessCardsWarning(role.orEmpty()), style = MaterialTheme.typography.bodyMedium)
                 }
                 refusal?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)

@@ -8,7 +8,6 @@ import java.util.Objects;
 
 import at.elitezettl.kanban.access.Access;
 import at.elitezettl.kanban.card.BoardLock;
-import at.elitezettl.kanban.card.CardRepository;
 import at.elitezettl.kanban.common.ApiException;
 import at.elitezettl.kanban.identity.CurrentUser;
 import at.elitezettl.kanban.lane.LaneEntity;
@@ -31,9 +30,6 @@ public class BoardAccess {
 
     @Inject
     BoardRepository boards;
-
-    @Inject
-    CardRepository cards;
 
     @Inject
     BoardLock boardLock;
@@ -106,10 +102,11 @@ public class BoardAccess {
 
     /**
      * Protects {@code name} with {@code role}, or makes it public with {@code null}, and answers like {@link #get}.
-     * A public board is protected only while it has no cards at all, and only with a role the caller holds; a
-     * protected board is changed only by a holder of its role. A board that is not stored yet is stored.
+     * A public board is protected, with or without cards, only with a role the caller holds; a protected board is
+     * changed only by a holder of its role. A board that is not stored yet is stored. Cards keep their assignees;
+     * from then on the visibility rules hide them from assignees without the role.
      *
-     * @throws ApiException 409 in open mode and for a board with cards; 400 naming role for an invalid role or one the
+     * @throws ApiException 409 in open mode; 400 naming role for an invalid role or one the
      *                      caller does not hold; 404 for a protected board the caller may not see
      */
     public BoardAccessDto set(String name, String role) {
@@ -143,11 +140,6 @@ public class BoardAccess {
         if (current == null) {
             if (role == null) {
                 return;
-            }
-            if (cards.count("board", board) > 0) {
-                throw new ApiException(409, "Only a board without cards can be protected.",
-                        Map.of(BoardName.FIELD, "Board " + board + " has cards; only a board without any card, open "
-                                + "or done, can be protected."));
             }
             BoardAccessEntity entry = new BoardAccessEntity();
             entry.board = board;
