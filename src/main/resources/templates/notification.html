@@ -7,14 +7,32 @@
 <body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2328; line-height: 1.4;">
 <p>{intro}</p>
 {#for entry in entries}
-<div style="border-left: 4px solid #2f6feb; padding: 4px 12px; margin: 12px 0;">
-<div style="font-weight: bold;">{entry.title}</div>
+<div style="border-left: 4px solid #2f6feb; padding: 4px 12px; margin: 16px 0;">
+<div style="font-weight: bold; font-size: 16px;">{entry.title}</div>
 <div style="color: #59636e;">{boardLabel}: {entry.board}</div>
 <ul style="margin: 6px 0; padding-left: 20px;">
 {#for change in entry.changes}
 <li>{change}</li>
 {/for}
 </ul>
+{#if entry.content}
+{#let content=entry.content}
+{#if content.unchangedInTheEnd}
+<div style="color: #59636e; font-style: italic; margin: 4px 0;">{unchangedInTheEnd}</div>
+{/if}
+{#if content.lines}
+<div style="margin: 6px 0;">
+{#for line in content.lines}
+<div style="{line.style}">{line.html.raw}</div>
+{/for}
+</div>
+{/if}
+{#if content.shortened}
+<div style="color: #59636e; font-style: italic; margin: 4px 0;">{shortened}</div>
+{/if}
+<div style="margin: 6px 0;">{dueLabel}: {#if content.due.changed}<s style="color: #59636e;">{content.due.old}</s> &rarr; <span style="background-color: #dafbe1; font-weight: bold;">{content.due.now}</span>{#else}{content.due.now}{/if} &nbsp;&middot;&nbsp; {priorityLabel}: {#if content.priority.changed}<s style="color: #59636e;">{content.priority.old}</s> &rarr; <span style="background-color: #dafbe1; font-weight: bold;">{content.priority.now}</span>{#else}{content.priority.now}{/if}</div>
+{/let}
+{/if}
 <a href="{entry.link}">{openBoard}</a>
 </div>
 {/for}

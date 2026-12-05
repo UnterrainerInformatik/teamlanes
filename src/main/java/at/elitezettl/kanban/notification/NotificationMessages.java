@@ -54,6 +54,46 @@ public interface NotificationMessages {
     @Message("deleted by {actor}")
     String deleted(String actor);
 
+    /** Label in front of the due date. */
+    @Message("Due")
+    String dueLabel();
+
+    /** Due date of a parked card, which has none. */
+    @Message("no due date")
+    String noDue();
+
+    /** Label in front of the priority. */
+    @Message("Priority")
+    String priorityLabel();
+
+    /** Priority normal. */
+    @Message("normal")
+    String priorityNormal();
+
+    /** Priority high. */
+    @Message("high")
+    String priorityHigh();
+
+    /** Priority parked. */
+    @Message("parked")
+    String priorityParked();
+
+    /** Mark of a checkbox line that was ticked. */
+    @Message("ticked")
+    String ticked();
+
+    /** Mark of a checkbox line that was unticked. */
+    @Message("unticked")
+    String unticked();
+
+    /** Note on a card whose text, due date and priority were changed and changed back. */
+    @Message("Unchanged in the end: the changes were undone.")
+    String unchangedInTheEnd();
+
+    /** Note below a shortened card text. */
+    @Message("Shortened. The whole card is on the board.")
+    String shortened();
+
     /** Last sentence: why the mail came and where to switch the mails off. */
     @Message("You get these mails because someone else changed cards of yours. You can switch them off in the user menu of the board: E-mail on changes.")
     String footer();

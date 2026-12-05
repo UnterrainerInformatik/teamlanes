@@ -2,6 +2,7 @@ package at.elitezettl.kanban.card;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +52,11 @@ class CardNoticeTest {
         assertThat(notice.previousAssignee()).isNull();
         assertThat(notice.assignee()).isEqualTo(SINA);
         assertThat(notice.entries()).containsExactly(new CardNotice.Entry(SINA, NoticeKind.ASSIGNED, null));
+        assertThat(notice.textBefore()).isEqualTo("Lidl Kassa tauschen\nFiliale Wels");
+        assertThat(notice.textAfter()).isEqualTo(notice.textBefore());
+        assertThat(notice.dueBefore()).isNotNull().isEqualTo(notice.dueAfter());
+        assertThat(notice.priorityBefore()).isEqualTo(CardPriority.NORMAL);
+        assertThat(notice.priorityAfter()).isEqualTo(CardPriority.NORMAL);
     }
 
     @Test
@@ -71,6 +77,36 @@ class CardNoticeTest {
                 new CardNotice.Entry(SINA, NoticeKind.TEXT, null),
                 new CardNotice.Entry(SINA, NoticeKind.DUE, null),
                 new CardNotice.Entry(SINA, NoticeKind.PRIORITY, null));
+    }
+
+    @Test
+    void patchCarriesTheContentBeforeAndAfter() {
+        long id = Api.createCard("Drucker Büro 3", SINA);
+        patch(id, Map.of("dueDate", "2099-01-05"));
+        recorder.clear();
+
+        patch(id, Map.of("text", "Drucker Büro 4", "dueDate", "2099-01-12", "priority", "high"));
+
+        CardNotice notice = single();
+        assertThat(notice.textBefore()).isEqualTo("Drucker Büro 3");
+        assertThat(notice.textAfter()).isEqualTo("Drucker Büro 4");
+        assertThat(notice.dueBefore()).isEqualTo(LocalDate.of(2099, 1, 5));
+        assertThat(notice.dueAfter()).isEqualTo(LocalDate.of(2099, 1, 12));
+        assertThat(notice.priorityBefore()).isEqualTo(CardPriority.NORMAL);
+        assertThat(notice.priorityAfter()).isEqualTo(CardPriority.HIGH);
+    }
+
+    @Test
+    void parkingDropsTheDueDateAfter() {
+        long id = Api.createCard("Drucker Büro 3", SINA);
+        recorder.clear();
+
+        patch(id, Map.of("priority", "parked"));
+
+        CardNotice notice = single();
+        assertThat(notice.dueBefore()).isNotNull();
+        assertThat(notice.dueAfter()).isNull();
+        assertThat(notice.priorityAfter()).isEqualTo(CardPriority.PARKED);
     }
 
     @Test
@@ -110,6 +146,10 @@ class CardNoticeTest {
         assertThat(notices).hasSize(2);
         assertThat(notices.get(0).entries()).containsExactly(new CardNotice.Entry(SINA, NoticeKind.ASSIGNED, null));
         assertThat(notices.get(1).entries()).containsExactly(new CardNotice.Entry(SINA, NoticeKind.UNASSIGNED, null));
+        assertThat(notices).allSatisfy(notice -> {
+            assertThat(notice.textBefore()).isEqualTo("Drucker Büro 3");
+            assertThat(notice.textAfter()).isEqualTo("Drucker Büro 3");
+        });
     }
 
     @Test
@@ -137,6 +177,10 @@ class CardNoticeTest {
         assertThat(recorder.committed()).allSatisfy(notice -> {
             assertThat(notice.assignee()).isEqualTo(SINA);
             assertThat(notice.title()).isEqualTo("Drucker Büro 3");
+            assertThat(notice.textBefore()).isEqualTo("Drucker Büro 3");
+            assertThat(notice.textAfter()).isEqualTo("Drucker Büro 3");
+            assertThat(notice.dueAfter()).isNotNull().isEqualTo(notice.dueBefore());
+            assertThat(notice.priorityAfter()).isEqualTo(CardPriority.NORMAL);
         });
     }
 

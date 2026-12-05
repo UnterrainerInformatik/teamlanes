@@ -306,6 +306,7 @@ public class CardService {
         }
         boolean edited = !kinds.isEmpty();
         LaneEntity before = card.lane;
+        Content previous = Content.of(card);
         if (text != null) {
             card.setText(text);
         }
@@ -322,7 +323,7 @@ public class CardService {
             place(card, moved ? target : card.lane, null, null);
         }
         if (!card.done) {
-            notice(card, before, kinds);
+            notice(card, previous, before, card.lane, kinds);
         }
         changed(moved ? "card edited and moved" : "card edited");
         return flushedDto(card);
@@ -613,11 +614,28 @@ public class CardService {
     }
 
     private void notice(CardEntity card, LaneEntity before, LaneEntity after, Set<NoticeKind> kinds) {
+        notice(card, Content.of(card), before, after, kinds);
+    }
+
+    /**
+     * @param previous the card's text, due date and priority before the change; the card holds them after it
+     */
+    private void notice(CardEntity card, Content previous, LaneEntity before, LaneEntity after,
+            Set<NoticeKind> kinds) {
         CardNotice notice = new CardNotice(card.id, card.board, card.title, currentUser.username(),
                 currentUser.displayName(), before == null ? null : before.username,
-                after == null ? null : after.username, after == null ? null : after.displayName(), kinds);
+                after == null ? null : after.username, after == null ? null : after.displayName(), kinds,
+                previous.text(), card.text, previous.dueDate(), card.dueDate, previous.priority(), card.priority);
         if (notice.worthNoticing()) {
             cardNotice.fire(notice);
+        }
+    }
+
+    /** The part of a card a notification mail shows and compares. */
+    private record Content(String text, LocalDate dueDate, CardPriority priority) {
+
+        static Content of(CardEntity card) {
+            return new Content(card.text, card.dueDate, card.priority);
         }
     }
 

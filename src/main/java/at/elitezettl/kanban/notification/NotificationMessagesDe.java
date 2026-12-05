@@ -62,6 +62,46 @@ public interface NotificationMessagesDe extends NotificationMessages {
     String deleted(String actor);
 
     @Override
+    @Message("Fällig")
+    String dueLabel();
+
+    @Override
+    @Message("kein Termin")
+    String noDue();
+
+    @Override
+    @Message("Priorität")
+    String priorityLabel();
+
+    @Override
+    @Message("normal")
+    String priorityNormal();
+
+    @Override
+    @Message("hoch")
+    String priorityHigh();
+
+    @Override
+    @Message("geparkt")
+    String priorityParked();
+
+    @Override
+    @Message("abgehakt")
+    String ticked();
+
+    @Override
+    @Message("Haken entfernt")
+    String unticked();
+
+    @Override
+    @Message("Am Ende unverändert: die Änderungen wurden zurückgenommen.")
+    String unchangedInTheEnd();
+
+    @Override
+    @Message("Gekürzt. Die ganze Karte steht am Board.")
+    String shortened();
+
+    @Override
     @Message("Du bekommst diese Mails, weil jemand anderer Karten von dir geändert hat. Abschalten kannst du sie im Benutzermenü des Boards: E-Mail bei Änderungen.")
     String footer();
 

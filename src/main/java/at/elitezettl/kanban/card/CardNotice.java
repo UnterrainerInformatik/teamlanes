@@ -1,5 +1,6 @@
 package at.elitezettl.kanban.card;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -23,9 +24,17 @@ import java.util.Set;
  *                         deleted; {@code null} for {@code Offen}
  * @param assigneeName     display name of {@code assignee}
  * @param kinds            what changed, when the assignee stayed the same
+ * @param textBefore       the card's text before the change (the same as {@code textAfter} unless it was edited)
+ * @param textAfter        the card's text after the change (before it, for a deleted card)
+ * @param dueBefore        the due date before the change; {@code null} for a parked card
+ * @param dueAfter         the due date after the change; {@code null} for a parked card
+ * @param priorityBefore   the priority before the change
+ * @param priorityAfter    the priority after the change
  */
 public record CardNotice(long cardId, String board, String title, String actor, String actorName,
-        String previousAssignee, String assignee, String assigneeName, Set<NoticeKind> kinds) {
+        String previousAssignee, String assignee, String assigneeName, Set<NoticeKind> kinds, String textBefore,
+        String textAfter, LocalDate dueBefore, LocalDate dueAfter, CardPriority priorityBefore,
+        CardPriority priorityAfter) {
 
     /** One person to notify of one kind of change. */
     public record Entry(String recipient, NoticeKind kind, String targetName) {

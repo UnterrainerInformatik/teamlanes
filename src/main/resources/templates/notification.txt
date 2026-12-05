@@ -6,6 +6,25 @@
 {#for change in entry.changes}
 - {change}
 {/for}
+{#if entry.content}
+{#let content=entry.content}
+{#if content.unchangedInTheEnd}
+({unchangedInTheEnd})
+{/if}
+{#if content.lines}
+
+{#for line in content.lines}
+{line.text}
+{/for}
+
+{/if}
+{#if content.shortened}
+({shortened})
+{/if}
+{dueLabel}: {#if content.due.changed}{content.due.old} → {content.due.now}{#else}{content.due.now}{/if}
+{priorityLabel}: {#if content.priority.changed}{content.priority.old} → {content.priority.now}{#else}{content.priority.now}{/if}
+{/let}
+{/if}
 {openBoard}: {entry.link}
 
 {/for}

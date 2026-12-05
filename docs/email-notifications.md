@@ -64,7 +64,10 @@ sequenceDiagram
 
 - `CardService` fires a `CardNotice` for each notifiable write; `NotificationRecorder` observes it after the commit
   (`AFTER_SUCCESS`, so rolled-back writes leave nothing) and writes one row per recipient and kind into
-  `notification_pending`, with the card title and board as they were at that moment (a deleted card keeps its title).
+  `notification_pending`, with the card title and board as they were at that moment (a deleted card keeps its title)
+  and the card's text, due date and priority before and after the change (`text_before` … `priority_after`). The mail
+  is built from these snapshots only, never from the live card, so it stays right after the card was deleted or
+  changed again.
 - `NotificationSender` runs every minute (`kanban.notification.interval`). For each person it sends one mail when no
   new row arrived for the quiet period (`kanban.notification.quiet`, default `PT5M`) or the oldest row is older than
   the maximum delay (`kanban.notification.max-delay`, default `PT30M`). A burst of edits gives one mail; a steady
@@ -77,13 +80,57 @@ sequenceDiagram
 
 ## Content and language
 
+![A notification mail with change marks](images/notification-mail.png)
+
 - From `KANBAN_MAIL_FROM` to the person's e-mail address, with a plain-text and an HTML part
   (`src/main/resources/templates/notification.txt` / `.html`).
 - Subject: product name and number of cards, e.g. `TeamLanes: 2 Karten geändert`.
-- Per card: the title (first line of the text, never the full text), the board, what happened and by whom
-  (`zugewiesen von Lena Gruber`, `Fälligkeit geändert von …`), and a link `${KANBAN_PUBLIC_URL}/<board>`, e.g.
-  `https://kanban.example.com/cms`.
+- Per card: the title (first line of the text), the board, what happened and by whom (`zugewiesen von Lena Gruber`,
+  `Fälligkeit geändert von …`), **the whole card**: the rest of its text, its due date (`kein Termin` for a parked
+  card) and its priority, and a link `${KANBAN_PUBLIC_URL}/<board>`, e.g. `https://kanban.example.com/cms`. The card
+  is shown as it is after the last collected change; a deleted card as it was deleted, a finished one as it was
+  finished.
 - A closing sentence says the mails can be switched off in the user menu (`E-Mail bei Änderungen`).
+- Rows collected before the server recorded card contents (before the update that added them) show the title only.
+
+**Privacy:** the mail contains the full card text. Mails go only to the Keycloak address of the person responsible
+for the card (or the one it was taken from), and each person can switch them off. Do not put anything into a card
+that must not leave the board by mail.
+
+### Change marks
+
+When the text, due date or priority changed, the entry compares the card before the **first** collected change of
+that card with the card after the **last** one (so several edits by several people show up as one comparison):
+
+| What | HTML part | Plain-text part |
+| --- | --- | --- |
+| added line | green background, green bar | `+ line` |
+| removed line | struck through, red background, red bar, in its old place | `- line` |
+| unchanged line | as on the board | `  line` (two spaces) |
+| checkbox only ticked / unticked | shown once in its new state, green, with `abgehakt` / `Haken entfernt` | `+ - [x] line (abgehakt)` |
+| due date, priority | old value struck through, new value bold on green | `12.12.2026 → 19.12.2026` |
+
+- Lines are compared as whole lines (`LineDiff`: longest common subsequence after trimming the common beginning and
+  end; above 2 000 differing lines the middle is shown as removed and added). A changed line is the old line removed
+  followed by the new one added; there are no word-level marks.
+- The title line is left out of the body when it did not change (the header shows the title); a changed title appears
+  as the old title removed and the new one added.
+- A card changed and changed back within one mail is listed with `Am Ende unverändert: …` and no marks. Cards that
+  were only assigned, given away, reopened, finished or deleted show no marks.
+- Above 60 lines the text is shortened: the changed lines with two unchanged lines around each, `…` between the
+  pieces, or without changed lines the first 20 lines; then `Gekürzt. Die ganze Karte steht am Board.`
+- Colour is never the only mark: removed lines are struck through, the plain-text part has `+` / `-`, ticked lines a
+  label.
+
+### Card text in the HTML part
+
+`MailMarkdown` renders the text with the Markdown subset of the web client (see
+[web-client.md](web-client.md) and the web-markdown spec): bold, italic, `==` highlights in the eight colours (the
+light-theme colours), bullets, numbered items, checkboxes as `☐` / `☑`, links, headings (never larger than the
+card title), inline code and fenced code blocks. Differences from the board: only `https://`, `http://` and
+`mailto:` addresses become links, checkboxes are characters, and all styling is inline so Outlook, Gmail and
+Thunderbird show it. Every line is escaped first, so HTML in a card text (`<img …>`, `<script>`) is shown as text and
+never loads anything. The plain-text part shows the text as written.
 
 Languages: English, German, French, Italian, Spanish, Ukrainian (typed Qute message bundles `NotificationMessages*`;
 the Ukrainian subject follows the Ukrainian plural, `1 картку` / `3 картки` / `5 карток`). A mail is written in the
@@ -156,4 +203,7 @@ KANBAN_SMTP_HOST=localhost KANBAN_SMTP_PORT=1025 KANBAN_SMTP_START_TLS=DISABLED 
 ```
 
 To see a mail, change a card of another person with your account (or vice versa) and wait for the quiet period, or
-start the backend with a shorter quiet period (`./mvnw quarkus:dev -Dkanban.notification.quiet=PT10S`, plus the variables above).
+start the backend with a shorter quiet period (`KANBAN_NOTIFICATION_INTERVAL=5s KANBAN_NOTIFICATION_QUIET=PT5S`, plus
+the variables above). `http-auto/notification-mail.http` does that end to end: it creates a card for another person,
+edits it, reads the mail through the Mailpit API (`GET http://localhost:8025/api/v1/messages`) and checks the change
+marks in both parts.

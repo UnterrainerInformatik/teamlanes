@@ -66,6 +66,46 @@ public interface NotificationMessagesUk extends NotificationMessages {
     String deleted(String actor);
 
     @Override
+    @Message("Термін")
+    String dueLabel();
+
+    @Override
+    @Message("без терміну")
+    String noDue();
+
+    @Override
+    @Message("Пріоритет")
+    String priorityLabel();
+
+    @Override
+    @Message("звичайний")
+    String priorityNormal();
+
+    @Override
+    @Message("високий")
+    String priorityHigh();
+
+    @Override
+    @Message("відкладено")
+    String priorityParked();
+
+    @Override
+    @Message("позначено")
+    String ticked();
+
+    @Override
+    @Message("позначку знято")
+    String unticked();
+
+    @Override
+    @Message("Зрештою без змін: зміни скасовано.")
+    String unchangedInTheEnd();
+
+    @Override
+    @Message("Скорочено. Повна картка є на дошці.")
+    String shortened();
+
+    @Override
     @Message("Ви отримуєте ці листи, бо хтось інший змінив ваші картки. Вимкнути їх можна в меню користувача на дошці: Листи про зміни.")
     String footer();
 

@@ -62,6 +62,46 @@ public interface NotificationMessagesIt extends NotificationMessages {
     String deleted(String actor);
 
     @Override
+    @Message("Scadenza")
+    String dueLabel();
+
+    @Override
+    @Message("nessuna scadenza")
+    String noDue();
+
+    @Override
+    @Message("Priorità")
+    String priorityLabel();
+
+    @Override
+    @Message("normale")
+    String priorityNormal();
+
+    @Override
+    @Message("alta")
+    String priorityHigh();
+
+    @Override
+    @Message("in attesa")
+    String priorityParked();
+
+    @Override
+    @Message("spuntata")
+    String ticked();
+
+    @Override
+    @Message("spunta tolta")
+    String unticked();
+
+    @Override
+    @Message("Alla fine invariata: le modifiche sono state annullate.")
+    String unchangedInTheEnd();
+
+    @Override
+    @Message("Accorciato. La scheda completa è sulla bacheca.")
+    String shortened();
+
+    @Override
     @Message("Ricevi queste e-mail perché qualcun altro ha modificato le tue schede. Puoi disattivarle nel menu utente della bacheca: E-mail per le modifiche.")
     String footer();
 

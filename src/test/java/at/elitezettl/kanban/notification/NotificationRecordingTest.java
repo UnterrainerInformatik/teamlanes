@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import at.elitezettl.kanban.card.CardPriority;
 import at.elitezettl.kanban.card.NoticeKind;
 import at.elitezettl.kanban.lane.KeycloakUser;
 import at.elitezettl.kanban.lane.LaneSync;
@@ -73,6 +75,25 @@ class NotificationRecordingTest {
         assertThat(row.board).isEqualTo("cms");
         assertThat(row.title).isEqualTo("Lidl Kassa tauschen");
         assertThat(row.createdAt).isNotNull();
+    }
+
+    @Test
+    void rowCarriesTheContentBeforeAndAfter() {
+        long id = Api.createCard("Lidl Kassa tauschen\n- [ ] Gerät bestellen", GEORG);
+        Api.asGeorg().body(Map.of("dueDate", "2099-01-05")).patch("/api/cards/" + id).then().statusCode(200);
+
+        asSina().body(Map.of("text", "Lidl Kassa tauschen\n- [x] Gerät bestellen", "dueDate", "2099-01-12",
+                "priority", "high")).patch("/api/cards/" + id).then().statusCode(200);
+
+        List<NotificationPendingEntity> rows = rows();
+        assertThat(rows).hasSize(3).allSatisfy(row -> {
+            assertThat(row.textBefore).isEqualTo("Lidl Kassa tauschen\n- [ ] Gerät bestellen");
+            assertThat(row.textAfter).isEqualTo("Lidl Kassa tauschen\n- [x] Gerät bestellen");
+            assertThat(row.dueBefore).isEqualTo(LocalDate.of(2099, 1, 5));
+            assertThat(row.dueAfter).isEqualTo(LocalDate.of(2099, 1, 12));
+            assertThat(row.priorityBefore).isEqualTo(CardPriority.NORMAL);
+            assertThat(row.priorityAfter).isEqualTo(CardPriority.HIGH);
+        });
     }
 
     @Test

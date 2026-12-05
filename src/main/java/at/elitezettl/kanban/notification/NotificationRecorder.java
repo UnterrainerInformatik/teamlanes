@@ -64,6 +64,12 @@ public class NotificationRecorder {
             row.targetName = entry.targetName();
             row.board = notice.board();
             row.title = notice.title();
+            row.textBefore = notice.textBefore();
+            row.textAfter = notice.textAfter();
+            row.dueBefore = notice.dueBefore();
+            row.dueAfter = notice.dueAfter();
+            row.priorityBefore = notice.priorityBefore();
+            row.priorityAfter = notice.priorityAfter();
             row.createdAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
             pending.persist(row);
         }

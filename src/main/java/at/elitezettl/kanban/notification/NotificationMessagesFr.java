@@ -62,6 +62,46 @@ public interface NotificationMessagesFr extends NotificationMessages {
     String deleted(String actor);
 
     @Override
+    @Message("Échéance")
+    String dueLabel();
+
+    @Override
+    @Message("pas d'échéance")
+    String noDue();
+
+    @Override
+    @Message("Priorité")
+    String priorityLabel();
+
+    @Override
+    @Message("normale")
+    String priorityNormal();
+
+    @Override
+    @Message("haute")
+    String priorityHigh();
+
+    @Override
+    @Message("en attente")
+    String priorityParked();
+
+    @Override
+    @Message("cochée")
+    String ticked();
+
+    @Override
+    @Message("décochée")
+    String unticked();
+
+    @Override
+    @Message("Inchangée au final : les modifications ont été annulées.")
+    String unchangedInTheEnd();
+
+    @Override
+    @Message("Raccourci. La carte complète est sur le tableau.")
+    String shortened();
+
+    @Override
     @Message("Vous recevez ces e-mails parce que quelqu'un d'autre a modifié vos cartes. Vous pouvez les désactiver dans le menu utilisateur du tableau : E-mail en cas de modification.")
     String footer();
 

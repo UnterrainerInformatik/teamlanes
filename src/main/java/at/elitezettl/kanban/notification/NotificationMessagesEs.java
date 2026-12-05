@@ -62,6 +62,46 @@ public interface NotificationMessagesEs extends NotificationMessages {
     String deleted(String actor);
 
     @Override
+    @Message("Vence")
+    String dueLabel();
+
+    @Override
+    @Message("sin fecha")
+    String noDue();
+
+    @Override
+    @Message("Prioridad")
+    String priorityLabel();
+
+    @Override
+    @Message("normal")
+    String priorityNormal();
+
+    @Override
+    @Message("alta")
+    String priorityHigh();
+
+    @Override
+    @Message("aparcada")
+    String priorityParked();
+
+    @Override
+    @Message("marcada")
+    String ticked();
+
+    @Override
+    @Message("desmarcada")
+    String unticked();
+
+    @Override
+    @Message("Sin cambios al final: los cambios se deshicieron.")
+    String unchangedInTheEnd();
+
+    @Override
+    @Message("Acortado. La tarjeta completa está en el tablero.")
+    String shortened();
+
+    @Override
     @Message("Recibes estos correos porque otra persona ha modificado tus tarjetas. Puedes desactivarlos en el menú de usuario del tablero: Correo al haber cambios.")
     String footer();
 
