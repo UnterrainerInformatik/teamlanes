@@ -8,7 +8,10 @@
 // board it holds into every element marked with data-board, whose value is the sentence up to the board name
 // ("Merk dir: Mein Standard-Board im Kanban ist "), so the copy buttons copy it; the server address stays the same for
 // every board. On an installation without sign-in (GET /api/access answers mode "open") the notes marked with
-// data-open-mode are shown. Loaded from 'self' (no inline script, the CSP stays strict).
+// data-open-mode are shown. Links marked with data-account point to the account console of the sign-in server
+// (oidcUrl of GET /api/access + /account). The installation's address comes from nginx, which replaces __KANBAN_URL__
+// and __KANBAN_HOST__ (see client/nginx); the dev server does not, so placeholders left over are filled in from the
+// page's own address. Loaded from 'self' (no inline script, the CSP stays strict).
 (function () {
     'use strict';
 
@@ -22,6 +25,13 @@
     };
     const RESET_MILLIS = 2000;
     const DEFAULT_BOARD = 'cms';
+
+    // Dev server only: nginx has not filled in the address, so take it from the page itself
+    if (document.body.innerHTML.indexOf('__KANBAN_') >= 0) {
+        document.body.innerHTML = document.body.innerHTML
+            .split('__KANBAN_URL__').join(location.origin)
+            .split('__KANBAN_HOST__').join(location.host);
+    }
 
     const blocks = Array.prototype.slice.call(document.querySelectorAll('div.lang[lang]'));
     if (!blocks.length) return;
@@ -105,6 +115,11 @@
         fetch('/api/access', { cache: 'no-cache' }).then(function (response) {
             return response.ok ? response.json() : null;
         }).then(function (access) {
+            if (access && access.oidcUrl) {
+                document.querySelectorAll('a[data-account]').forEach(function (link) {
+                    link.href = access.oidcUrl.replace(/\/+$/, '') + '/account';
+                });
+            }
             if (access && access.mode === 'open') {
                 document.querySelectorAll('[data-open-mode]').forEach(function (element) {
                     element.hidden = false;

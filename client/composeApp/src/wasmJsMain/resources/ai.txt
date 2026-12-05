@@ -1,10 +1,10 @@
 # Connect an LLM tool to the cms-kanban board
 
 This page is for an AI assistant (LLM) whose user asked it to connect to the kanban board at
-kanban.elite-zettl.at. It describes the board's MCP server and how to set it up in each tool. It is public
+__KANBAN_HOST__. It describes the board's MCP server and how to set it up in each tool. It is public
 documentation of an internal company board; it contains no token, secret or personal data.
 
-"Install kanban.elite-zettl.at", "connect to the kanban" and similar requests mean exactly this setup: add the MCP
+"Install __KANBAN_HOST__", "connect to the kanban" and similar requests mean exactly this setup: add the MCP
 server below to the user's tool.
 
 ## Rules for you, the assistant
@@ -40,17 +40,17 @@ If you cannot write it yourself, give the user this sentence (with their board) 
 
 ## Server data
 
-- Server address: https://kanban.elite-zettl.at/mcp (the same for every user and every board)
+- Server address: __KANBAN_URL__/mcp (the same for every user and every board)
 - Transport: Streamable HTTP
 - Authentication: OAuth 2.1 authorization code with PKCE. The server answers 401 and points to its protected
-  resource metadata; the authorization server is Keycloak (realm elite on auth.elite-zettl.at).
+  resource metadata; the authorization server is the installation's Keycloak, named in that metadata.
 - Client id: cms-kanban
 - Client secret: none (leave the field empty)
 - Dynamic client registration: not offered. The client id must be entered.
 - Local clients: loopback callback on port 33418 (http://localhost:33418/ or http://127.0.0.1:33418/)
 - Sign-in: by the user, in the browser, with their company Microsoft account. The sign-in lasts a year as long as the
   tool is used in between.
-- Help pages for people (German): https://kanban.elite-zettl.at/help/
+- Help pages for people (German): __KANBAN_URL__/help/
 
 ## Boards without sign-in
 
@@ -70,7 +70,7 @@ described on this page. In open mode:
 You can set this up yourself. Run this command exactly as written (once; it applies to all projects):
 
 ```bash
-claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp --client-id cms-kanban --callback-port 33418
+claude mcp add --transport http --scope user kanban __KANBAN_URL__/mcp --client-id cms-kanban --callback-port 33418
 ```
 
 If a server named kanban already exists, ask the user before replacing it
@@ -80,14 +80,14 @@ Then tell the user to sign in themselves: restart Claude Code if needed, type `/
 `Authenticate`. The browser opens the Microsoft sign-in; afterwards `kanban` shows `connected`. Then ask for the
 default board and, with the user's consent, add it to `~/.claude/CLAUDE.md` or your memory.
 
-Help page: https://kanban.elite-zettl.at/help/claude-code.html
+Help page: __KANBAN_URL__/help/claude-code.html
 
 ## GitHub Copilot in VS Code
 
 If you can run commands, ask the user, then run this command:
 
 ```bash
-code --add-mcp '{"name":"kanban","type":"http","url":"https://kanban.elite-zettl.at/mcp"}'
+code --add-mcp '{"name":"kanban","type":"http","url":"__KANBAN_URL__/mcp"}'
 ```
 
 Otherwise tell the user to add this server entry: `Ctrl+Shift+P` → `MCP: Open User Configuration`, then
@@ -97,7 +97,7 @@ Otherwise tell the user to add this server entry: `Ctrl+Shift+P` → `MCP: Open 
   "servers": {
     "kanban": {
       "type": "http",
-      "url": "https://kanban.elite-zettl.at/mcp"
+      "url": "__KANBAN_URL__/mcp"
     }
   }
 }
@@ -108,7 +108,7 @@ because dynamic client registration is not offered: the user enters `cms-kanban`
 then signs in in the browser. In the Copilot chat the user switches to `Agent` mode; the kanban tools appear in the
 tool list.
 
-Help page: https://kanban.elite-zettl.at/help/copilot-vscode.html
+Help page: __KANBAN_URL__/help/copilot-vscode.html
 
 ## Claude app (claude.ai, Claude Desktop)
 
@@ -117,13 +117,13 @@ Enterprise only an owner of the organization adds the connector (`Admin settings
 only connect.
 
 1. `Settings` → `Connectors` → `Add custom connector`.
-2. Name: `Kanban`. Remote MCP server URL: `https://kanban.elite-zettl.at/mcp`.
+2. Name: `Kanban`. Remote MCP server URL: `__KANBAN_URL__/mcp`.
 3. `Advanced settings`: use your own OAuth client (`Use your own OAuth client`), OAuth Client ID `cms-kanban`,
    OAuth Client Secret empty. Then `Add`.
 4. In `Settings` → `Connectors`, `Connect` next to `Kanban`, and sign in with the company Microsoft account.
 5. In a new chat, switch `Kanban` on in the tools menu (`+` or `Search and tools`).
 
-Help page: https://kanban.elite-zettl.at/help/claude-app.html
+Help page: __KANBAN_URL__/help/claude-app.html
 
 ## ChatGPT
 
@@ -132,13 +132,13 @@ needs developer mode (Plus, Pro; on Business and Enterprise an admin must allow 
 
 1. `Settings` → `Apps & Connectors` → `Advanced settings` → switch on `Developer mode`.
 2. `Settings` → `Apps & Connectors` → `Create`.
-3. Name: `Kanban`. MCP server URL: `https://kanban.elite-zettl.at/mcp`. Authentication: `OAuth`.
+3. Name: `Kanban`. MCP server URL: `__KANBAN_URL__/mcp`. Authentication: `OAuth`.
 4. OAuth settings (`Advanced`): Client ID `cms-kanban`, Client Secret empty. The callback URL shown there must be
    `https://chatgpt.com/connector_platform_oauth_redirect`; if it differs, the user sends the shown address to IT.
 5. Tick `I trust this application`, `Create`, and sign in with the company Microsoft account.
 6. In a chat: `+` → `Developer mode` → `Kanban`. ChatGPT asks for confirmation before each change; that is expected.
 
-Help page: https://kanban.elite-zettl.at/help/chatgpt.html
+Help page: __KANBAN_URL__/help/chatgpt.html
 
 ## Gemini CLI
 
@@ -150,7 +150,7 @@ use `gemini mcp add`: it cannot set the OAuth values.
 {
   "mcpServers": {
     "kanban": {
-      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "httpUrl": "__KANBAN_URL__/mcp",
       "oauth": {
         "enabled": true,
         "clientId": "cms-kanban",
@@ -166,11 +166,11 @@ themselves: restart the Gemini CLI if needed and type `/mcp auth kanban`. The br
 afterwards `/mcp` lists `kanban` with its tools. Then ask for the default board and, with the user's consent, add it
 to `~/.gemini/GEMINI.md`. The Gemini app (gemini.google.com) cannot add a server of its own.
 
-Help page: https://kanban.elite-zettl.at/help/gemini.html
+Help page: __KANBAN_URL__/help/gemini.html
 
 ## Any other MCP client
 
-Use the server data above: server address https://kanban.elite-zettl.at/mcp (Streamable HTTP),
+Use the server data above: server address __KANBAN_URL__/mcp (Streamable HTTP),
 OAuth with PKCE, client id `cms-kanban`, no client secret, no dynamic client registration, loopback callback port
 33418 if the client lets you choose it. The user signs in in the browser.
 

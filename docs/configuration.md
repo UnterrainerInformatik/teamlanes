@@ -13,13 +13,13 @@ in the repository root (template: `.env.template`). Unset variables take the def
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `KANBAN_AUTH_MODE` | `keycloak` | `keycloak`: every API call needs a token of the realm; `open`: no sign-in at all, for trusted networks. See [authentication.md](authentication.md). Any other value stops the start. |
-| `KANBAN_OIDC_URL` | `https://auth.elite-zettl.at/realms/elite` | Realm whose tokens the API accepts (issuer URL). Keycloak mode only. |
-| `KANBAN_KEYCLOAK_URL` | `https://auth.elite-zettl.at` | Keycloak base URL for the admin API that lists the people (lane sync). Keycloak mode only. |
+| `KANBAN_OIDC_URL` | the original installation's address (always set it) | Realm whose tokens the API accepts (issuer URL). Keycloak mode only. |
+| `KANBAN_KEYCLOAK_URL` | the original installation's address (always set it) | Keycloak base URL for the admin API that lists the people (lane sync). Keycloak mode only. |
 | `KANBAN_KEYCLOAK_REALM` | `elite` | Realm of the people. Keycloak mode only. |
 | `KANBAN_KEYCLOAK_CLIENT_ID` | `cms-kanban-backend` | Confidential client with a service account that may view and query users. Keycloak mode only. |
 | `KANBAN_KEYCLOAK_CLIENT_SECRET` | (none) | Secret of that client. Required in Keycloak mode. |
 | `KANBAN_ROLE_CLIENT` | `cms-kanban` | Client whose client roles the server reads; its role `admin` makes a person an administrator. |
-| `KANBAN_MCP_RESOURCE_URL` | `https://kanban.elite-zettl.at/mcp` (`http://localhost:8081/mcp` in dev mode) | Public address of the MCP endpoint, reported to MCP clients as the protected resource. Set it to `https://<your host>/mcp`. |
+| `KANBAN_MCP_RESOURCE_URL` | the original installation's address (always set it); `http://localhost:8081/mcp` in dev mode | Public address of the MCP endpoint, reported to MCP clients as the protected resource. Set it to `https://<your host>/mcp`. |
 
 The defaults name the original installation; set every Keycloak value for your own realm (see
 [install-keycloak.md](install-keycloak.md)).
@@ -60,7 +60,7 @@ Optional; without `KANBAN_SMTP_HOST` no mail is sent and nothing is recorded. De
 | `KANBAN_SMTP_USER` | (none) | SMTP user; unset for a relay without authentication. |
 | `KANBAN_SMTP_PASSWORD` | (none) | SMTP password. |
 | `KANBAN_MAIL_FROM` | (none) | Sender address, for example `TeamLanes <kanban@example.com>`. |
-| `KANBAN_PUBLIC_URL` | `https://kanban.elite-zettl.at` (`http://localhost:8080` in dev mode) | Address of the web client, used for the links in mails. |
+| `KANBAN_PUBLIC_URL` | the original installation's address (always set it); `http://localhost:8080` in dev mode | Address of the web client, used for the links in mails. |
 
 In a compose file, list the SMTP variables without a value (`- KANBAN_SMTP_HOST`) when they may be missing from
 `.env`: an empty SMTP host stops Quarkus at start, an unset one does not.
@@ -72,6 +72,7 @@ In a compose file, list the SMTP variables without a value (`- KANBAN_SMTP_HOST`
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `KANBAN_AUTH_ORIGIN` | (empty) | Origin of the sign-in server, for example `https://auth.example.com`. It only widens the Content-Security-Policy so the browser may talk to Keycloak; empty is right for open mode. |
+| `KANBAN_PUBLIC_URL` | (empty) | Address of the installation without trailing slash, for example `https://kanban.example.com`. The help pages (`/help/`), the guide for LLM tools (`/ai`) and the start page name it; empty, they name the address they were requested with (scheme from `X-Forwarded-Proto`). |
 
 The web client takes the access mode, realm and client id from the backend (`GET /api/access`), so one image serves
 every installation.

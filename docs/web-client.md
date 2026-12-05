@@ -6,6 +6,10 @@ browser as WebAssembly (Wasm GC), and talks to the backend only through the REST
 in [rest-api.md](rest-api.md) and [live-updates.md](live-updates.md). The UI speaks English, German, French, Italian,
 Spanish and Ukrainian (see Languages); the specs quote the German wording.
 
+| Light | Dark | Personal board |
+| --- | --- | --- |
+| ![Board, light theme](images/board-light.png) | ![Board, dark theme](images/board-dark.png) | ![My cards](images/personal-board.png) |
+
 The client stays thin: it never sorts cards, computes ages or decides whether a card is overdue. It renders the board
 the server sends and sends commands.
 
@@ -535,9 +539,14 @@ and translation work.
   board`, …; default `cms`): `help.js` keeps it to lowercase letters, digits and `-` and writes it after the sentence
   start held in `data-board` (`Merk dir: Mein Standard-Board im Kanban ist <name>.`, `Remember: my default board in
   the Kanban is <name>.`, …), so the copy button copies the sentence for the LLM tool's memory. The step says where each tool keeps it. Server addresses and commands are the plain
-  `https://kanban.elite-zettl.at/mcp` for every board.
+  `https://<host>/mcp` for every board.
+- Addresses are placeholders in the files (`__KANBAN_URL__`, `__KANBAN_HOST__`): nginx replaces them in every HTML
+  and plain-text answer with `KANBAN_PUBLIC_URL` of the web container, or, when it is empty, with the address of the
+  request (scheme from `X-Forwarded-Proto`). Links marked `data-account` get the account console
+  (`oidcUrl` + `/account`) from `GET /api/access`. The dev server replaces nothing, so `help.js` and `start.js`
+  fill in the page's own address there.
 - The overview and the five setup pages show the shortcut sentence in the page's language
-  (`Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban`, `Read kanban.elite-zettl.at/ai and connect to the
+  (`Lies kanban.example.com/ai und verbinde dich mit dem Kanban`, `Read kanban.example.com/ai and connect to the
   Kanban`, …) with a copy button near the top. `/ai` itself stays English, written for LLMs.
 - Each page also has a note for boards without sign-in (open mode): `help.js` reads `GET /api/access` and, in open
   mode, shows that the server address is enough and the sign-in steps are skipped. Without script, or when the
@@ -555,7 +564,7 @@ and translation work.
 
 nginx serves all three with exact `location =` blocks, the shared security headers and `Cache-Control: no-cache`.
 `index.html` points to it for tools that fetch `/`: `<link rel="alternate" type="text/plain" href="/ai">`, a meta
-description and a line with `https://kanban.elite-zettl.at/ai` below the loading message, a sibling of
+description and a line with `https://kanban.example.com/ai` below the loading message, a sibling of
 `#kanban-loading` (which `main.kt` overwrites when WebGL is missing) hidden by the same `data-kanban-started` rule.
 `/language.js` sets the page's `lang` and `/start.js` writes both texts in the interface language.
 
@@ -720,12 +729,14 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
 
 ## Kiosk mode
 
-A wall screen opens a board with `?kiosk=1`, for example `https://kanban.elite-zettl.at/cms?kiosk=1` (the old
+![A board in kiosk mode on a 1920×1080 wall screen](images/kiosk.png)
+
+A wall screen opens a board with `?kiosk=1`, for example `https://kanban.example.com/cms?kiosk=1` (the old
 `/?kiosk=1` is replaced by it). The reference wall is a 28" at 1920×1080, Chromium without mouse and keyboard on a
 small Celeron N3160 machine.
 
 ```sh
-chromium --kiosk --force-device-scale-factor=1.5 'https://kanban.elite-zettl.at/cms?kiosk=1&lang=de'
+chromium --kiosk --force-device-scale-factor=1.5 'https://kanban.example.com/cms?kiosk=1&lang=de'
 ```
 
 `lang=de` pins the wall to German whatever the kiosk browser's language is (see Languages).
@@ -936,7 +947,7 @@ Errors: validation errors (`400`) appear at the dialog field they belong to (for
 flowchart LR
     gradle["client-build job<br/>gradlew build + wasmJsBrowserDistribution"] --> image["cms-kanban-web image<br/>nginx-unprivileged + static files"]
     image --> web["service web"]
-    traefik["Traefik<br/>kanban.elite-zettl.at"] -->|"/api, /q (priority 100)"| backend["service backend"]
+    traefik["Traefik<br/>kanban.example.com"] -->|"/api, /q (priority 100)"| backend["service backend"]
     traefik -->|"everything else (priority 1)"| web
 ```
 
@@ -944,9 +955,10 @@ flowchart LR
 - One image runs everywhere: the client reads the mode and the OIDC settings from the backend (`GET /api/access`).
   The former `/config.json` is gone; nginx answers it with `404`, so a client cached from before gets a clear error
   and a reload fixes it. `KANBAN_OIDC_URL` and `KANBAN_OIDC_CLIENT_ID` on the web container are no longer read.
-- The only setting of the web container is `KANBAN_AUTH_ORIGIN`, the origin of the sign-in server (for
-  example `https://auth.elite-zettl.at`). It only widens the CSP (`connect-src`, `form-action`); empty, the image default and
-  right for open mode, allows only `'self'`.
+- The web container has two settings. `KANBAN_AUTH_ORIGIN` is the origin of the sign-in server (for example
+  `https://auth.example.com`); it only widens the CSP (`connect-src`, `form-action`); empty, the image default and
+  right for open mode, allows only `'self'`. `KANBAN_PUBLIC_URL` is the address the help pages, `/ai` and the start
+  page name (see Help pages); empty, they name the address of the request.
 - `/version.json` (`{"version":"<sha256>"}`) is written by the Dockerfile after copying the build: a SHA-256 over the
   sorted `sha256sum` lines of all served files (without source maps). Identical client files give
   the same version, so the image rebuilt for a backend-only push keeps it; any changed file gives a new one. The kiosk

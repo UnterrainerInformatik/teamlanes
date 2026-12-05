@@ -23,6 +23,9 @@ services:
   web:
     image: gufalcon/cms-kanban-web:latest
     restart: unless-stopped
+    environment:
+      # Address named by the help pages and /ai; empty: the address they were requested with
+      - KANBAN_PUBLIC_URL=${KANBAN_PUBLIC_URL:-}
 
   # One origin for the browser: /api, /q, /mcp and the OAuth metadata go to the backend, every other path to the web
   # client. flush_interval -1 keeps the live event stream unbuffered. Any reverse proxy works, see docs/operation.md.

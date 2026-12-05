@@ -1,7 +1,7 @@
 # MCP server
 
 The backend serves a [Model Context Protocol](https://modelcontextprotocol.io) server at
-`https://kanban.elite-zettl.at/mcp` (Streamable HTTP), the same address for every user and every board (see
+`https://kanban.example.com/mcp` (Streamable HTTP), the same address for every user and every board (see
 [default board](#default-board)). LLM tools such as Claude Code and GitHub Copilot in VS Code
 use it to read the board and to create, assign, edit and finish cards, signed in as the person who uses the tool.
 A sentence like "Gib bitte Sina einen Task, dass sie sich um den Anruf bei Lidl (Gudrun) kümmern soll bis Freitag."
@@ -11,10 +11,9 @@ The MCP layer is a thin adapter (`at.elitezettl.kanban.mcp.KanbanTools`) over th
 same validation, same limits, same live updates on the wall, and `createdBy` / `updatedBy` / `doneBy` are the
 caller. The REST API is unchanged.
 
-Colleagues set up their tool with the German step-by-step pages at
-[kanban.elite-zettl.at/help/](https://kanban.elite-zettl.at/help/), also in the user menu under the name in the
+Colleagues set up their tool with the step-by-step pages at `https://<host>/help/`, also in the user menu under the name in the
 board's header (`KI-Tools verbinden …`) (see [Help pages for colleagues](#help-pages-for-colleagues)). The shortcut is to tell the LLM tool
-`Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban` (see
+`Lies kanban.example.com/ai und verbinde dich mit dem Kanban` (see
 [Connection guide for LLM tools](#connection-guide-for-llm-tools-ai)). This document is the developer view.
 
 ## What the server offers
@@ -182,7 +181,7 @@ sequenceDiagram
 - The `401` and the metadata come from quarkus-oidc's resource metadata settings in `application.properties`;
   `ProtectedResourceMetadata` serves the same document at `/.well-known/oauth-protected-resource` and
   `/.well-known/oauth-protected-resource/mcp`, both open. `resource` is `KANBAN_MCP_RESOURCE_URL` (default
-  `https://kanban.elite-zettl.at/mcp`, `http://localhost:8081/mcp` in dev mode).
+  `https://kanban.example.com/mcp`, `http://localhost:8081/mcp` in dev mode).
 - Keycloak 25 ignores the `resource` parameter (RFC 8707) that MCP clients send; the token carries `aud: cms-kanban`
   through the client's audience mapper, which is what the backend checks.
 - No dynamic client registration and no Client ID Metadata Document (neither is in Keycloak 25): every MCP client
@@ -204,7 +203,7 @@ least once a year never signs in again.
 
 #### Revoking it
 
-- **The user:** `https://auth.elite-zettl.at/realms/elite/account` → `Applications` → `cms-kanban` →
+- **The user:** `https://auth.example.com/realms/myrealm/account` → `Applications` → `cms-kanban` →
   `Remove access`. This also signs out the user's wall screens and browsers that hold an offline token.
 - **An admin:** `Users` → the user → `Sessions` → sign out the offline session.
 - **In the client:** Claude Code `/mcp` → `kanban` → `Clear authentication`; the Claude app and ChatGPT
@@ -220,7 +219,7 @@ for an internal board; a user who stops using the connector revokes it in the ac
 ## Setup: Claude Code (Linux, macOS, Windows)
 
 ```bash
-claude mcp add --transport http --scope user kanban https://kanban.elite-zettl.at/mcp \
+claude mcp add --transport http --scope user kanban https://kanban.example.com/mcp \
   --client-id cms-kanban --callback-port 33418
 ```
 
@@ -238,7 +237,7 @@ For the local backend (`./mvnw quarkus:dev`) use `http://localhost:8081/mcp` and
      "servers": {
        "kanban": {
          "type": "http",
-         "url": "https://kanban.elite-zettl.at/mcp"
+         "url": "https://kanban.example.com/mcp"
        }
      }
    }
@@ -260,7 +259,7 @@ code change should VS Code use another one. Copilot's stored credentials are und
 Custom connectors need a paid plan. On Pro and Max the user adds the connector; on Team and Enterprise an owner adds
 it once for the organization (`Admin settings` → `Connectors`) and every member then connects with their own sign-in.
 
-1. `Settings` → `Connectors` → `Add custom connector`; name `Kanban`, URL `https://kanban.elite-zettl.at/mcp`.
+1. `Settings` → `Connectors` → `Add custom connector`; name `Kanban`, URL `https://kanban.example.com/mcp`.
 2. `Advanced settings`: use your own OAuth client, client id `cms-kanban`, client secret empty. Claude's published
    identity (Client ID Metadata Document) and automatic registration (DCR) do not work with Keycloak 25.
 3. `Connect` → Microsoft sign-in → back in Claude. In a chat, switch the connector on in the tools menu.
@@ -273,7 +272,7 @@ Checked end to end by the user on 2026-11-20 (connect, sign-in, tools in a chat)
 Custom MCP connectors need developer mode (`Settings` → `Apps & Connectors` → `Advanced settings` →
 `Developer mode`), available on Plus and Pro; on Business and Enterprise an admin must allow it first.
 
-1. `Settings` → `Apps & Connectors` → `Create`; name `Kanban`, MCP server URL `https://kanban.elite-zettl.at/mcp`,
+1. `Settings` → `Apps & Connectors` → `Create`; name `Kanban`, MCP server URL `https://kanban.example.com/mcp`,
    authentication `OAuth`.
 2. In the OAuth settings: client id `cms-kanban`, client secret empty (a static client id takes precedence over
    registration). The dialog shows ChatGPT's callback; it must be the registered
@@ -292,7 +291,7 @@ SSE). `gemini mcp add` has no OAuth options, so the entry is written by hand:
 {
   "mcpServers": {
     "kanban": {
-      "httpUrl": "https://kanban.elite-zettl.at/mcp",
+      "httpUrl": "https://kanban.example.com/mcp",
       "oauth": {
         "enabled": true,
         "clientId": "cms-kanban",
@@ -324,12 +323,12 @@ well, so the backend needs no change.
    | Field | Value |
    | --- | --- |
    | Registration name | `cms-kanban` |
-   | Base URL | `https://kanban.elite-zettl.at` |
+   | Base URL | `https://kanban.example.com` |
    | Restrict usage by org | my organization only |
    | Client ID | `cms-kanban-m365` |
    | Client secret | the secret from step 1 |
-   | Authorization endpoint | `https://auth.elite-zettl.at/realms/elite/protocol/openid-connect/auth` |
-   | Token endpoint, refresh endpoint | `https://auth.elite-zettl.at/realms/elite/protocol/openid-connect/token` |
+   | Authorization endpoint | `https://auth.example.com/realms/myrealm/protocol/openid-connect/auth` |
+   | Token endpoint, refresh endpoint | `https://auth.example.com/realms/myrealm/protocol/openid-connect/token` |
    | Scope | `openid,offline_access` |
    | PKCE | on |
    | Client secret authentication | request body parameters (default) |
@@ -339,7 +338,7 @@ well, so the backend needs no change.
    ```json
    "runtimes": [{
      "type": "RemoteMCPServer",
-     "spec": { "url": "https://kanban.elite-zettl.at/mcp" },
+     "spec": { "url": "https://kanban.example.com/mcp" },
      "auth": { "type": "OAuthPluginVault", "reference_id": "<OAuth client registration ID>" }
    }]
    ```
@@ -350,9 +349,12 @@ Microsoft's cloud (see [Tokens in the vendor's cloud](#tokens-in-the-vendors-clo
 
 ## Help pages for colleagues
 
-The web client serves one German page per tool under `/help/` (files in
+The web client serves one page per tool under `/help/`, in the interface languages (files in
 `client/composeApp/src/wasmJsMain/resources/help/`, details in [web-client.md](web-client.md#help-pages)). They name
-the vendors' menu labels as of the date shown at the top of each page.
+the vendors' menu labels as of the date shown at the top of each page, and the installation's own address: the files
+hold the placeholders `__KANBAN_URL__` and `__KANBAN_HOST__`, which nginx fills in from `KANBAN_PUBLIC_URL` of the web
+container (or from the address the page was requested with); the link to the account console comes from `oidcUrl` of
+`GET /api/access`. `ai.txt` works the same way. Never write a host name into these files.
 
 When a vendor changes its dialogs:
 
@@ -367,10 +369,10 @@ When a vendor changes its dialogs:
 
 ## Connection guide for LLM tools (`/ai`)
 
-`https://kanban.elite-zettl.at/ai` (same content at `/llms.txt`) is the setup written for an LLM instead of a person:
+`https://<host>/ai` (same content at `/llms.txt`, the address filled in like on the help pages) is the setup written for an LLM instead of a person:
 plain text (`text/plain; charset=utf-8`, Markdown-formatted, English), open without sign-in and without the Wasm
 client. Instead of following the steps, a colleague tells their tool
-`Lies kanban.elite-zettl.at/ai und verbinde dich mit dem Kanban`, or just `Installiere kanban.elite-zettl.at`; the
+`Lies kanban.example.com/ai und verbinde dich mit dem Kanban`, or just `Installiere kanban.example.com`; the
 help overview and the five setup pages show that sentence with a copy button.
 
 - **Content:** what the page is, the rules for the model (ask before running a command or changing a configuration,
@@ -398,7 +400,7 @@ help overview and the five setup pages show that sentence with a copy button.
   ([web-client.md](web-client.md#help-pages)). Update it together with the help pages when a vendor changes its
   dialogs.
 - **Checked:** Claude Code headless (`claude -p`, no shell) proposes the guide's command and `/mcp` →
-  `Authenticate`, both for the shortcut sentence and for `Installiere kanban.elite-zettl.at` from a clean context.
+  `Authenticate`, both for the shortcut sentence and for `Installiere kanban.example.com` from a clean context.
   When it reads the page through WebFetch, the summarizing fetch may reorder the command's flags; the command still
   works.
 
@@ -409,4 +411,4 @@ help overview and the five setup pages show that sentence with a copy button.
   profile: `initialize` without a token, the open-mode paragraph of the instructions, and the person tools from
   `add_person` to a card for the new person, rename, remove and a taken name; `OpenModeTest` checks the metadata
   `404`.
-- By hand: `curl -i -X POST https://kanban.elite-zettl.at/mcp` answers `401` with `resource_metadata`.
+- By hand: `curl -i -X POST https://kanban.example.com/mcp` answers `401` with `resource_metadata`.

@@ -15,8 +15,8 @@ Most of this document is about Keycloak mode. Open mode is described in [Open mo
 
 ## Keycloak mode
 
-cms-kanban signs people in through the existing Keycloak 25 at `https://auth.elite-zettl.at`, realm `elite`, the same
-identity source elite-wiki uses (LDAP federated, brokered to Entra ID). The backend keeps no sessions; it only checks
+cms-kanban signs people in through a Keycloak realm (tested with Keycloak 25; the original installation's realm
+federates LDAP and brokers the login to Entra ID). The backend keeps no sessions; it only checks
 bearer tokens.
 
 ```mermaid
@@ -70,7 +70,7 @@ a copy for any installation (step by step: [install-keycloak.md](install-keycloa
 | `cms-kanban-m365` | confidential, standard flow, PKCE `S256` | Microsoft 365 Copilot agents (Teams Developer Portal) | like `cms-kanban` (audience mapper, `offline_access`, 5 min), but with a secret, which the portal requires; only redirect URI `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`; see [mcp.md](mcp.md#setup-microsoft-365-copilot-teams-developer-portal) |
 
 Redirect URIs of `cms-kanban`: `http://localhost:8080/*` (Compose web dev server), `http://localhost:3000/callback/*`
-(httpyac), `https://kanban.elite-zettl.at/*`, and for MCP clients (see [mcp.md](mcp.md)) `http://localhost:33418/*`
+(httpyac), `https://kanban.example.com/*`, and for MCP clients (see [mcp.md](mcp.md)) `http://localhost:33418/*`
 (Claude Code with `--callback-port 33418`), `http://127.0.0.1:33418/*` and `https://vscode.dev/redirect` (VS Code),
 and for the hosted chat apps, which run the OAuth flow from the vendor's servers,
 `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback` (Claude app, custom
@@ -188,7 +188,7 @@ The trade-off: an offline token in browser storage is a long-lived credential.
 
 #### Revoking an offline token
 
-- **The user:** `https://auth.elite-zettl.at/realms/elite/account` → `Applications` → `cms-kanban` →
+- **The user:** `https://auth.example.com/realms/myrealm/account` → `Applications` → `cms-kanban` →
   `Remove access`.
 - **An admin:** `Users` → the user → `Sessions` (offline sessions are listed there) → `Sign out`, or
   `Clients` → `cms-kanban` → `Sessions` for all of them. `Revocation` → `Not before` → `Set to now` on the client
@@ -247,7 +247,7 @@ Open in both modes. The web client reads it before anything else, instead of the
 mode is configured in one place (the backend):
 
 ```jsonc
-{ "mode": "keycloak", "oidcUrl": "https://auth.elite-zettl.at/realms/elite", "clientId": "cms-kanban", "defaultLanguage": "de" }
+{ "mode": "keycloak", "oidcUrl": "https://auth.example.com/realms/myrealm", "clientId": "cms-kanban", "defaultLanguage": "de" }
 { "mode": "open", "oidcUrl": null, "clientId": null, "defaultLanguage": "de" }
 ```
 
@@ -261,15 +261,16 @@ client shows when the browser names none of its languages (see [web-client.md](w
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `KANBAN_AUTH_MODE` | `keycloak` | `keycloak` or `open`; in open mode the variables below are not read |
-| `KANBAN_OIDC_URL` | `https://auth.elite-zettl.at/realms/elite` | Realm whose tokens the API accepts |
-| `KANBAN_KEYCLOAK_URL` | `https://auth.elite-zettl.at` | Keycloak base URL for the admin API |
+| `KANBAN_OIDC_URL` | the original installation's address (always set it) | Realm whose tokens the API accepts |
+| `KANBAN_KEYCLOAK_URL` | the original installation's address (always set it) | Keycloak base URL for the admin API |
 | `KANBAN_KEYCLOAK_REALM` | `elite` | Realm whose users become lanes |
 | `KANBAN_KEYCLOAK_CLIENT_ID` | `cms-kanban-backend` | Confidential client of the lane sync |
 | `KANBAN_KEYCLOAK_CLIENT_SECRET` | none | Its secret; never committed |
-| `KANBAN_MCP_RESOURCE_URL` | `https://kanban.elite-zettl.at/mcp` (`http://localhost:8081/mcp` in dev mode) | Public MCP URL, the `resource` of the protected resource metadata |
+| `KANBAN_MCP_RESOURCE_URL` | the original installation's address (always set it); `http://localhost:8081/mcp` in dev mode | Public MCP URL, the `resource` of the protected resource metadata |
 
-The web container has one setting of its own, `KANBAN_AUTH_ORIGIN`: the origin of the sign-in server (such as
-`https://auth.elite-zettl.at`) that its Content-Security-Policy lets the client talk to. Empty, the image default and
+The web container has two settings of its own: `KANBAN_PUBLIC_URL`, the address its help pages name (see
+[configuration.md](configuration.md#web-client-web-service)), and `KANBAN_AUTH_ORIGIN`: the origin of the sign-in server (such as
+`https://auth.example.com`) that its Content-Security-Policy lets the client talk to. Empty, the image default and
 right for open mode, allows only the own origin (see [web-client.md](web-client.md#delivery)).
 
 Dev mode does not bypass authentication: `./mvnw quarkus:dev` checks real tokens of realm `elite`;

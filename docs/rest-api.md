@@ -649,7 +649,7 @@ Reserved to administrators, everyone else gets `403` `Only administrators may do
 
 `POST /api/admin/test-mail` with `{"to": "georg.huber@cms-building.at"}` sends one mail through the SMTP server
 of the [e-mail notifications](#e-mail-notifications), with their sender, in the installation's default language
-(subject `TeamLanes: Testmail von kanban.elite-zettl.at`, a short text naming the caller and the board's address),
+(subject `TeamLanes: Testmail von kanban.example.com`, a short text naming the caller and the board's address),
 and waits for the mail server's answer, at most 30 seconds. Checked in this order:
 
 | Answer | When |

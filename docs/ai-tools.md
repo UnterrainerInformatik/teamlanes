@@ -51,7 +51,9 @@ does not know it. See [mcp.md](mcp.md#default-board).
 
 ## Help pages and the `/ai` guide
 
+![Help page for Claude Code with the installation's address filled in](images/help-claude-code.png)
+
 The web client serves step-by-step help pages at `/help/` and a guide written for LLMs at `/ai` (also `/llms.txt`), so
-people can tell their tool "Read `<host>/ai` and connect to the Kanban". These pages currently name the original
-installation's address; adapt `client/composeApp/src/wasmJsMain/resources/help/` and
-`ai.txt` for your own installation.
+people can tell their tool "Read `<host>/ai` and connect to the Kanban". They name your installation's address: set
+`KANBAN_PUBLIC_URL` of the `web` service (for example `https://kanban.example.com`); without it they use the address
+they were requested with. The link to the account console comes from the backend's realm setting.

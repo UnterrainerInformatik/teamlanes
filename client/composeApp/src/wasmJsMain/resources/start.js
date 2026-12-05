@@ -43,6 +43,8 @@
         const hint = document.getElementById('kanban-ai-hint');
         const link = hint && hint.querySelector('a');
         if (link) {
+            // nginx fills in the installation's address; the dev server does not, so take the page's own
+            if (link.textContent.indexOf('__KANBAN_URL__') >= 0) link.textContent = location.origin + '/ai';
             hint.textContent = texts.hint;
             hint.appendChild(link);
         }

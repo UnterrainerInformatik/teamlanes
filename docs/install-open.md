@@ -22,8 +22,11 @@ printf 'KANBAN_DB_PASSWORD=%s\nKANBAN_DB_ROOT_PASSWORD=%s\n' "$(openssl rand -he
 docker compose up -d
 ```
 
-Open `http://localhost:8080`. The first start takes a minute while MariaDB initialises. The stack in
-[examples/docker-compose.yml](examples/docker-compose.yml) has four services:
+Open `http://localhost:8080`. The first start takes a minute while MariaDB initialises.
+
+![A board with demo data: lane Open and one lane per person](images/board-light.png)
+
+The stack in [examples/docker-compose.yml](examples/docker-compose.yml) has four services:
 
 | Service | Image | Role |
 | --- | --- | --- |
@@ -42,6 +45,8 @@ Open `http://localhost:8080`. The first start takes a minute while MariaDB initi
    opens (and, with the first card, creates) another one.
 6. A wall screen opens a board with `?kiosk=1`, for example `http://<host>:8080/cms?kiosk=1`.
 
+![My cards: the personal board with own columns](images/personal-board.png)
+
 ## Settings
 
 Change the values in `.env` (or in the compose file) and run `docker compose up -d` again. The most useful ones:
@@ -49,7 +54,8 @@ Change the values in `.env` (or in the compose file) and run `docker compose up 
 - `KANBAN_DEFAULT_LANGUAGE`: `en` in the example; `de`, `fr`, `it`, `es` or `uk`. Each browser can also pick its
   language in the user menu.
 - `KANBAN_TIME_ZONE`: the day that counts as "today" for due dates.
-- `KANBAN_PUBLIC_URL`: the address people use, if not `http://localhost:8080`.
+- `KANBAN_PUBLIC_URL`: the address people use, if not `http://localhost:8080`. The backend uses it for links in
+  mails, the `web` service for the help pages and the guide for AI tools (empty there: the address in the browser).
 - E-mail notifications: `KANBAN_SMTP_HOST` and friends; in open mode a person needs an e-mail address.
 
 All settings: [configuration.md](configuration.md).

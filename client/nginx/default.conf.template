@@ -1,6 +1,22 @@
 # Web client: static Wasm build. Written to /etc/nginx/conf.d at container start by the image's envsubst step
 # (only variables that are set are replaced, so nginx's own $uri stays). The client reads the access mode and the OIDC
 # settings from the backend (GET /api/access); KANBAN_AUTH_ORIGIN only widens the CSP in headers.inc.template.
+# Address of the installation in the help pages, /ai and the start page, which carry the placeholders __KANBAN_URL__
+# (https://host) and __KANBAN_HOST__ (host): KANBAN_PUBLIC_URL when it is set, otherwise the address the page was
+# requested with (the scheme from X-Forwarded-Proto behind a proxy that terminates TLS).
+map $http_x_forwarded_proto $kanban_scheme {
+    default $http_x_forwarded_proto;
+    "" $scheme;
+}
+map "${KANBAN_PUBLIC_URL}" $kanban_url {
+    default "${KANBAN_PUBLIC_URL}";
+    "" "$kanban_scheme://$http_host";
+}
+map $kanban_url $kanban_host {
+    "~^[a-z]+://(?<authority>[^/]+)" $authority;
+    default $http_host;
+}
+
 server {
     listen 8080;
     server_name _;
@@ -11,6 +27,12 @@ server {
     gzip on;
     gzip_types application/wasm application/javascript text/css application/json image/svg+xml font/ttf;
     gzip_min_length 1024;
+
+    # Fill in the installation's address (see the maps above); HTML and plain text only, never scripts
+    sub_filter_types text/plain;
+    sub_filter_once off;
+    sub_filter '__KANBAN_URL__' $kanban_url;
+    sub_filter '__KANBAN_HOST__' $kanban_host;
 
     # The former runtime configuration; a client cached from before GET /api/access gets a clear 404, not the page
     location = /config.json {
@@ -52,7 +74,7 @@ server {
         try_files $uri $uri/index.html =404;
     }
 
-    # Connection guide for LLM tools ("Lies kanban.elite-zettl.at/ai …"): plain text, readable without sign-in, the
+    # Connection guide for LLM tools ("Read <host>/ai …"): plain text, readable without sign-in, the
     # same file at /llms.txt. /ai answers directly (no redirect) because some fetch tools follow redirects badly.
     location = /ai {
         include /etc/nginx/conf.d/headers.inc;

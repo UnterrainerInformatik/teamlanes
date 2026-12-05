@@ -82,7 +82,7 @@ sequenceDiagram
 - Subject: product name and number of cards, e.g. `TeamLanes: 2 Karten geändert`.
 - Per card: the title (first line of the text, never the full text), the board, what happened and by whom
   (`zugewiesen von Lena Gruber`, `Fälligkeit geändert von …`), and a link `${KANBAN_PUBLIC_URL}/<board>`, e.g.
-  `https://kanban.elite-zettl.at/cms`.
+  `https://kanban.example.com/cms`.
 - A closing sentence says the mails can be switched off in the user menu (`E-Mail bei Änderungen`).
 
 Languages: English, German, French, Italian, Spanish, Ukrainian (typed Qute message bundles `NotificationMessages*`;
@@ -115,7 +115,7 @@ first mail to someone who never opened the web client, in the installation's def
 | `KANBAN_SMTP_USER` | SMTP user name; unset for a relay without authentication | (none) |
 | `KANBAN_SMTP_PASSWORD` | SMTP password (a secret) | (none) |
 | `KANBAN_MAIL_FROM` | Sender address, e.g. `TeamLanes <kanban@example.com>` | (none; the relay will most likely refuse) |
-| `KANBAN_PUBLIC_URL` | Address of the web client, for the board links | `https://kanban.elite-zettl.at` (dev: `http://localhost:8080`) |
+| `KANBAN_PUBLIC_URL` | Address of the web client, for the board links | the original installation's address (always set it); dev: `http://localhost:8080` |
 | `KANBAN_DEFAULT_LANGUAGE` | Default language of the installation, also of mails to people whose language is not known: `en`, `de`, `fr`, `it`, `es`, `uk` (replaces `KANBAN_MAIL_LANGUAGE`, which is no longer read; the backend warns when it is still set) | `de` |
 
 Leave a variable out rather than setting it to an empty value: Quarkus refuses an empty `KANBAN_SMTP_HOST` at

@@ -54,9 +54,11 @@ In the compose file from [install-open.md](install-open.md), set the backend's e
   web:
     environment:
       - KANBAN_AUTH_ORIGIN=https://auth.example.com
+      - KANBAN_PUBLIC_URL=https://kanban.example.com
 ```
 
-`KANBAN_AUTH_ORIGIN` lets the browser talk to Keycloak (Content-Security-Policy). Set `KANBAN_MERGE_DOMAINS` to your
+`KANBAN_AUTH_ORIGIN` lets the browser talk to Keycloak (Content-Security-Policy); `KANBAN_PUBLIC_URL` of `web` is the
+address the help pages and the guide for AI tools name. Set `KANBAN_MERGE_DOMAINS` to your
 own mail domains, or to a domain nobody uses to switch merging off: the default names the original installation's
 domains. All settings: [configuration.md](configuration.md).
 
