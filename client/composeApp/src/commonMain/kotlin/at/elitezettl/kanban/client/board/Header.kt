@@ -80,8 +80,15 @@ class OpenModeMenu(val onChoosePerson: () -> Unit, val onManagePeople: () -> Uni
 /** The section `Benachrichtigungen` of the user menu: the switch `E-Mail bei Änderungen` showing [enabled]. */
 class NotificationsMenu(val enabled: Boolean, val onSetEnabled: (Boolean) -> Unit)
 
-/** The section `Verwaltung` of the user menu, for administrators only: `Termine …` and `Test-Mail …`. */
-class AdminMenu(val onOpenSeasonDates: () -> Unit, val onOpenTestMail: () -> Unit)
+/**
+ * The section `Verwaltung` of the user menu, for administrators only: `Termine …`, `Test-Mail …` and, with
+ * [onReloadPeople] (not in open mode), `Personen und Rollen neu laden`.
+ */
+class AdminMenu(
+    val onOpenSeasonDates: () -> Unit,
+    val onOpenTestMail: () -> Unit,
+    val onReloadPeople: (() -> Unit)? = null,
+)
 
 /**
  * The name of the open board ([boardName]; outside the kiosk a click on it calls [onOpenBoardList]), `n überfällig`, the out-of-date indicator, `+ Karte` and the user menu under the signed-in person's
@@ -405,6 +412,13 @@ private fun UserMenu(
                     onClick = { choose(admin.onOpenTestMail) },
                     leadingIcon = { Spacer(Modifier.size(24.dp)) },
                 )
+                admin.onReloadPeople?.let { onReloadPeople ->
+                    DropdownMenuItem(
+                        text = { Text(strings.reloadPeople) },
+                        onClick = { choose(onReloadPeople) },
+                        leadingIcon = { Spacer(Modifier.size(24.dp)) },
+                    )
+                }
             }
             if (openMode == null) {
                 HorizontalDivider()

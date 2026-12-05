@@ -198,7 +198,11 @@ fun BoardScreen(
                     notifications = notifications?.takeIf { it.available && !store.openMode }?.let { setting ->
                         NotificationsMenu(setting.enabled) { enabled -> scope.launch { store.setNotifications(enabled) } }
                     },
-                    admin = AdminMenu(onOpenSeasonDates = { seasonDates = true }, onOpenTestMail = { testMail = true })
+                    admin = AdminMenu(
+                        onOpenSeasonDates = { seasonDates = true },
+                        onOpenTestMail = { testMail = true },
+                        onReloadPeople = if (store.openMode) null else ({ scope.launch { store.reloadPeople() } }),
+                    )
                         .takeIf { me?.admin == true },
                     freeSpace = Modifier.decorationHeaderFree(decoration),
                     myCards = MyCardsEntry(

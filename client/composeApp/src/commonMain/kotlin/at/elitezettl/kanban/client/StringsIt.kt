@@ -207,6 +207,7 @@ object StringsIt : Strings {
     override fun seasonDateTaken(date: String, season: String): String = "Il $date appartiene già a $season."
     override val adminTitle = "Amministrazione"
     override val testMail = "E-mail di prova …"
+    override val reloadPeople = "Ricarica persone e ruoli"
     override val testMailTitle = "E-mail di prova"
     override val testMailHint = "Invia un'e-mail di prova tramite il server di posta delle notifiche per controllarlo."
     override val testMailAddress = "Indirizzo"
@@ -216,6 +217,7 @@ object StringsIt : Strings {
     override val testMailInvalidAddress = "Inserisci un solo indirizzo e-mail."
     override val notAdmin = "Solo gli amministratori possono farlo."
     override fun testMailSent(to: String): String = "E-mail di prova inviata a $to."
+    override fun reloadPeopleDone(count: Int): String = "Persone e ruoli ricaricati ($count persone)."
     override fun testMailServerError(message: String): String = "Il server di posta non ha accettato l'e-mail di prova: $message"
 
     override val languageTitle = "Lingua"

@@ -317,6 +317,18 @@ class BoardStore(
     }
 
     /**
+     * `Personen und Rollen neu laden`: reads people and board role holders from Keycloak now, shows how many people
+     * there are and loads the people again, so a protected board's picker offers new role holders at once.
+     */
+    suspend fun reloadPeople() {
+        val outcome = attempt(Conflicts.NONE) {
+            val lanes = api.syncLanes()
+            _notices.trySend(Notice(texts().reloadPeopleDone(activePersonCount(lanes))))
+        }
+        if (outcome == Outcome.Ok) loadPeople()
+    }
+
+    /**
      * Loads `Offen` and the people; on a protected board only the holders of its role are kept (see
      * [restrictToMembers]), so the picker and the quick picks offer nobody the server would refuse.
      */
@@ -465,6 +477,9 @@ class BoardStore(
         conflict = if (conflicts == Conflicts.OPEN) texts().noticeAlreadyOpen else texts().noticeAlreadyDone,
     )
 }
+
+/** The number of active person lanes among [lanes]. */
+internal fun activePersonCount(lanes: List<LaneDto>): Int = lanes.count { it.kind == LaneKind.PERSON && it.active }
 
 /** `Offen` and the people among [people] whose user names are in [members]: the holders of a protected board's role. */
 internal fun restrictToMembers(people: List<LaneDto>, members: List<String>): List<LaneDto> {

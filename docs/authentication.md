@@ -93,7 +93,8 @@ Administrators hold the client role `admin` of `cms-kanban`. The server reads it
 `resource_access.cms-kanban.roles` (the client is set by `kanban.role-client`, default `cms-kanban`). A realm role
 named `admin` does not count, nor does a role `admin` of another client: the realm `elite` is shared with other
 companies and applications. Only administrators may set season extra dates (`PUT /api/seasons/{id}/extra-dates`,
-MCP `set_season_extra_dates`) and send a test mail (`POST /api/admin/test-mail`); everyone else gets `403`
+MCP `set_season_extra_dates`), send a test mail (`POST /api/admin/test-mail`) and reload people and role holders
+from Keycloak at once (`POST /api/lanes/sync`); everyone else gets `403`
 `Only administrators may do this.`. `GET /api/me` answers `admin` `true` or `false`; the web client shows the menu
 section `Verwaltung` only for `true`. In open mode there are no roles and every caller counts as administrator.
 
@@ -158,7 +159,8 @@ Steps for a new protected board:
 
 The server reads the holders of each protected board's role through the admin API (users of the role, members of
 groups that have it with their subgroups, a secondary account counting for its person), refreshed with every lane
-sync and when a role is set. It uses them only to restrict assignees and the person picker; what a caller may see
+sync (every 10 minutes) and when a role is set. An administrator who has just changed a role or group in Keycloak
+reloads at once with `Personen und Rollen neu laden` in the user menu (`POST /api/lanes/sync`). The server uses the holders only to restrict assignees and the person picker; what a caller may see
 always comes from the caller's own token. The service account needs `view-clients` (listing the holders of a client
 role) and `query-groups` (subgroups of a group with the role) next to `view-users` and `query-users`; all are in the
 partial import. Checked against Keycloak 25 on 2026-12-05.
@@ -205,7 +207,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" \
 ### Every realm user is a lane
 
 The backend reads all users of the realm (service accounts excluded) at start-up, every 10 minutes and on
-`POST /api/lanes/sync`, and keeps one lane per user, matched by Keycloak user id, so a renamed user keeps their cards.
+`POST /api/lanes/sync` (administrators only; the web client's `Personen und Rollen neu laden`), and keeps one lane per user, matched by Keycloak user id, so a renamed user keeps their cards.
 A disabled or deleted user's lane becomes inactive. The board shows only lanes that hold open cards, so nobody has to
 maintain a role. The people endpoints of open mode (`/api/people`, MCP `add_person` …) answer `409` in this mode:
 people are added, renamed and removed in the realm. A static filter (stored in the database, managed over REST) is a possible later change should the

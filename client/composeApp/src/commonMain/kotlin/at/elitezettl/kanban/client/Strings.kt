@@ -212,6 +212,9 @@ interface Strings {
     /** The section of the user menu only administrators see. */
     val adminTitle: String
     val testMail: String
+
+    /** Admin entry: reload people and board role holders from Keycloak now. */
+    val reloadPeople: String
     val testMailTitle: String
     val testMailHint: String
     val testMailAddress: String
@@ -223,6 +226,9 @@ interface Strings {
     /** A `403`: the caller is not an administrator (any more). */
     val notAdmin: String
     fun testMailSent(to: String): String
+
+    /** Notice after reloading people and roles; [count] active people. */
+    fun reloadPeopleDone(count: Int): String
 
     /** The mail server refused the test mail; [message] is its reply. */
     fun testMailServerError(message: String): String

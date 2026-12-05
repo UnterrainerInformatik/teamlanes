@@ -370,6 +370,7 @@ Benachrichtigungen          (section title, disabled; only with mail)
 Verwaltung                  (section title, disabled; administrators only)
     Termine …
     Test-Mail …
+    Personen und Rollen neu laden   (Keycloak mode only)
 ──────────────
   ⇥ Abmelden                (Keycloak mode only)
 ```
@@ -415,7 +416,11 @@ Verwaltung                  (section title, disabled; administrators only)
   (enabled for a non-empty field, a progress ring while the server waits for the mail server) and `Schließen`.
   `BoardStore.sendTestMail` posts `POST /api/admin/test-mail`; the dialog shows `Testmail an <address> verschickt.`
   or the refusal in the interface language (`testMailRefusal`: invalid address, no `KANBAN_SMTP_HOST`, open mode,
-  the mail server's reply for a `502`, `403`) and stays open for another try.
+  the mail server's reply for a `502`, `403`) and stays open for another try. `Personen und Rollen neu laden`
+  (`AdminMenu.onReloadPeople`, left out in open mode) calls `BoardStore.reloadPeople`: `POST /api/lanes/sync`, the
+  notice `Personen und Rollen neu geladen (<n> Personen).` with the active person lanes of the answer, then
+  `loadPeople()`, so the picker of a protected board offers a new role holder without waiting for the 10-minute sync.
+  A refusal (`503` Keycloak unreachable, `403`) is the usual notice.
 - `Benachrichtigungen` with the switch `E-Mail bei Änderungen` appears only when `GET /api/me/notifications` answered
   `available: true` (the server sends mail and the caller has an e-mail address), never in open or kiosk mode.
   `BoardStore` loads the setting once after sign-in (`KanbanApi.notifications()`; the request's `Accept-Language`

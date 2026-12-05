@@ -30,7 +30,7 @@ The machine-readable description is the OpenAPI document at `/q/openapi` (no tok
 | `GET /api/boards/{name}/access` | | `200` access, `400`, `404` | The role that protects the board and its holders, see [protected boards](#protected-boards) |
 | `PUT /api/boards/{name}/access` | `{"role"}` | `200` access, `400`, `404`, `409` | Protect a board with a role (also one with cards; `409` only in open mode), change or remove it, see [protected boards](#protected-boards) |
 | `GET /api/lanes` | | `200` lane list | All lanes, for name mapping and person pickers |
-| `POST /api/lanes/sync` | | `200` lane list, `409`, `503` | Read the realm's users now; `409` in open mode |
+| `POST /api/lanes/sync` | | `200` lane list, `403`, `409`, `503` | Read the realm's users and the board role holders now (administrators only); `409` in open mode |
 | `POST /api/people` | person | `201` lane + `Location`, `400`, `409` | Add a person (open mode), see [people in open mode](#people-in-open-mode) |
 | `PATCH /api/people/{username}` | person | `200` lane, `400`, `404`, `409` | Rename a person or change the e-mail (open mode) |
 | `DELETE /api/people/{username}` | | `204`, `404`, `409` | Remove a person: the lane turns inactive (open mode) |
@@ -334,7 +334,8 @@ was moved in and shows up in `Offen` of its own board. The answer is the snapsho
 ## Lanes: which exist, which are shown
 
 - Keycloak mode: one lane per user of realm `elite` (service accounts excluded), read from Keycloak at start-up,
-  every 10 minutes and on `POST /api/lanes/sync`. No role is needed. Open mode: one lane per person added with
+  every 10 minutes and on `POST /api/lanes/sync`, which also reads the holders of the roles that protect boards
+  again and is reserved to administrators (`403` otherwise). No role is needed for a lane. Open mode: one lane per person added with
   `POST /api/people` (see [people in open mode](#people-in-open-mode)); nothing is synced.
 - A user that is disabled or gone gets `active: false`: it takes no new cards (`400`), its open cards stay.
 - **`GET /api/lanes`** lists `Offen`, every active lane (also empty ones) and inactive lanes that still hold open
@@ -730,7 +731,7 @@ Every `4xx` except `401`, and `503`, carry this body:
 | --- | --- |
 | `400` | Validation failed (`fields` names each field), malformed JSON, unknown or inactive `assignee`, invalid `board` (body or query) |
 | `401` | Keycloak mode only: no token, or the token is expired, malformed, from another issuer or for another audience (no body) |
-| `403` | An administration task without the admin role (season extra dates, test mail) |
+| `403` | An administration task without the admin role (season extra dates, test mail, `POST /api/lanes/sync`) |
 | `404` | Unknown card id, unknown person (`/api/people/{username}`) |
 | `409` | Finishing a done card, reopening an open one, moving or reassigning (`PATCH` with `assignee`) a done one; a person name that is taken; `/api/people` in Keycloak mode; `POST /api/lanes/sync` in open mode; `PUT /api/me/notifications` when e-mail notifications are not available to the caller; a test mail without mail |
 | `502` | The mail server did not accept the test mail |

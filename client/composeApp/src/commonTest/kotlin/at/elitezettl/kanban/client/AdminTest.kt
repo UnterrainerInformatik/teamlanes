@@ -3,16 +3,20 @@ package at.elitezettl.kanban.client
 import at.elitezettl.kanban.client.api.ApiException
 import at.elitezettl.kanban.client.api.EventLoop
 import at.elitezettl.kanban.client.api.KanbanApi
+import at.elitezettl.kanban.client.api.LaneDto
+import at.elitezettl.kanban.client.api.LaneKind
 import at.elitezettl.kanban.client.api.SnapshotStream
 import at.elitezettl.kanban.client.board.BoardStore
 import at.elitezettl.kanban.client.board.SeasonSave
 import at.elitezettl.kanban.client.board.TestMailResult
+import at.elitezettl.kanban.client.board.activePersonCount
 import at.elitezettl.kanban.client.board.testMailRefusal
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -20,7 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** `admin` from `GET /api/me`, the test mail and the refusals of administration tasks. */
+/** `admin` from `GET /api/me`, the test mail, reloading people and roles, and the refusals of administration tasks. */
 class AdminTest {
 
     private fun TestScope.store(http: HttpClient, texts: Strings = StringsDe): BoardStore {
@@ -111,5 +115,53 @@ class AdminTest {
         assertEquals(SeasonSave.Forbidden, store.setExtraDates("christmas", listOf("2026-12-04")))
         assertEquals("Das dürfen nur Administratoren.", StringsDe.notAdmin)
         assertEquals("Solo gli amministratori possono farlo.", StringsIt.notAdmin)
+    }
+
+    private val lanesJson = """[{"kind":"OPEN","displayName":"Offen"},""" +
+        """{"kind":"PERSON","username":"anna","displayName":"Anna Berger"},""" +
+        """{"kind":"PERSON","username":"sina","displayName":"Sina Muster"},""" +
+        """{"kind":"PERSON","username":"old","displayName":"Alt","active":false}]"""
+
+    @Test
+    fun reloadPeopleSyncsShowsTheCountAndLoadsThePeople() = runTest {
+        val calls = mutableListOf<String>()
+        val store = store(
+            mockClient {
+                calls += "${it.method.value} ${it.url.encodedPath}"
+                json(lanesJson)
+            },
+        )
+
+        store.reloadPeople()
+
+        assertEquals(listOf("POST /api/lanes/sync", "GET /api/lanes"), calls)
+        assertEquals("Personen und Rollen neu geladen (2 Personen).", store.notices.first().text)
+        assertEquals(listOf("Offen", "Anna Berger", "Sina Muster", "Alt"), store.people.value?.map { it.displayName })
+    }
+
+    @Test
+    fun reloadPeopleRefusedShowsTheNoticeAndLoadsNothing() = runTest {
+        val calls = mutableListOf<String>()
+        val store = store(
+            mockClient {
+                calls += "${it.method.value} ${it.url.encodedPath}"
+                json(error(503, "Keycloak cannot be reached; the lanes were not changed."), HttpStatusCode.ServiceUnavailable)
+            },
+        )
+
+        store.reloadPeople()
+
+        assertEquals(listOf("POST /api/lanes/sync"), calls)
+        assertTrue("Keycloak cannot be reached" in store.notices.first().text)
+    }
+
+    @Test
+    fun activePersonCountSkipsOffenAndInactiveLanes() {
+        val lanes = listOf(
+            LaneDto(LaneKind.OPEN, displayName = "Offen"),
+            LaneDto(LaneKind.PERSON, username = "anna", displayName = "Anna"),
+            LaneDto(LaneKind.PERSON, username = "old", displayName = "Alt", active = false),
+        )
+        assertEquals(1, activePersonCount(lanes))
     }
 }

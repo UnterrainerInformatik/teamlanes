@@ -1,6 +1,8 @@
 package at.elitezettl.kanban.lane;
 
+import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 
 import java.util.List;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import at.elitezettl.kanban.support.Api;
 import at.elitezettl.kanban.support.FakeKeycloakUsers;
 import at.elitezettl.kanban.support.TestData;
+import at.elitezettl.kanban.support.Tokens;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.path.json.JsonPath;
@@ -98,6 +101,16 @@ class LaneSyncTest {
         sync();
 
         Api.createCard("Aufgabe", FakeKeycloakUsers.ANNA);
+    }
+
+    @Test
+    void onlyAdministratorsMaySync() {
+        keycloak.put(new KeycloakUser("kc-lukas", NEW_USER, "Lukas", "Neu", NEW_USER, true));
+
+        given().auth().oauth2(Tokens.sina()).post("/api/lanes/sync").then().statusCode(403)
+                .body("message", equalTo("Only administrators may do this."));
+
+        assertThat(Api.asGeorg().get("/api/lanes").jsonPath().getList("username")).doesNotContain(NEW_USER);
     }
 
     @Test

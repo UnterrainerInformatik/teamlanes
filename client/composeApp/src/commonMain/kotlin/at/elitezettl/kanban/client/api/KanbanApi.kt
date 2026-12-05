@@ -64,6 +64,9 @@ class KanbanApi(
 
     suspend fun lanes(): List<LaneDto> = call(HttpMethod.Get, "/api/lanes").body()
 
+    /** Reloads people and board role holders from Keycloak now (administrators only). */
+    suspend fun syncLanes(): List<LaneDto> = call(HttpMethod.Post, "/api/lanes/sync").body()
+
     suspend fun me(): MeDto = call(HttpMethod.Get, "/api/me").body()
 
     suspend fun card(id: Long): CardDto = call(HttpMethod.Get, "/api/cards/$id").body()

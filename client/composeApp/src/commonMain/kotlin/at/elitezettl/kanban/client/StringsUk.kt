@@ -219,6 +219,7 @@ object StringsUk : Strings {
     override fun seasonDateTaken(date: String, season: String): String = "$date уже належить до сезону «$season»."
     override val adminTitle = "Адміністрування"
     override val testMail = "Тестовий лист …"
+    override val reloadPeople = "Перезавантажити людей і ролі"
     override val testMailTitle = "Тестовий лист"
     override val testMailHint = "Надсилає тестовий лист через поштовий сервер сповіщень, щоб перевірити його."
     override val testMailAddress = "Адреса"
@@ -228,6 +229,7 @@ object StringsUk : Strings {
     override val testMailInvalidAddress = "Введіть рівно одну адресу електронної пошти."
     override val notAdmin = "Це можуть робити лише адміністратори."
     override fun testMailSent(to: String): String = "Тестовий лист надіслано на $to."
+    override fun reloadPeopleDone(count: Int): String = "Людей і ролі перезавантажено (осіб: $count)."
     override fun testMailServerError(message: String): String = "Поштовий сервер не прийняв тестовий лист: $message"
 
     override val languageTitle = "Мова"

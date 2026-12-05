@@ -220,7 +220,11 @@ fun PersonalBoardScreen(
                     } else {
                         null
                     },
-                    admin = AdminMenu(onOpenSeasonDates = { seasonDates = true }, onOpenTestMail = { testMail = true })
+                    admin = AdminMenu(
+                        onOpenSeasonDates = { seasonDates = true },
+                        onOpenTestMail = { testMail = true },
+                        onReloadPeople = if (store.openMode) null else ({ scope.launch { store.reloadPeople() } }),
+                    )
                         .takeIf { me?.admin == true },
                     myCards = MyCardsEntry(onPersonal = true, enabled = true, onClick = onBack),
                     showNewCard = false,
