@@ -29,8 +29,8 @@ public record CreateCardRequest(
                 + "overdue, at the bottom of its lane.", nullable = true, enumeration = { "normal", "high", "parked" })
         String priority,
         @Schema(description = "Board the card belongs to (1 to 32 characters of a-z, 0-9 and '-', starting with a "
-                + "letter or digit; not api, mcp, q, ai, help, assets or boards); absent or null means cms. It never "
-                + "changes afterwards.", nullable = true, example = "cms")
+                + "letter or digit; not api, mcp, q, ai, help, assets or boards); absent or null means "
+                + "the default board (KANBAN_DEFAULT_BOARD, cms by default). It never changes afterwards.", nullable = true, example = "cms")
         String board,
         /*
          * The removed stale threshold: null when absent, a node (NullNode for JSON null) when sent, so any value is

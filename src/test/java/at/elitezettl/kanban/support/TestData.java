@@ -3,8 +3,8 @@ package at.elitezettl.kanban.support;
 import at.elitezettl.kanban.access.Access;
 import at.elitezettl.kanban.board.BoardAccessRepository;
 import at.elitezettl.kanban.board.BoardMembers;
-import at.elitezettl.kanban.board.BoardName;
 import at.elitezettl.kanban.board.BoardRepository;
+import at.elitezettl.kanban.board.DefaultBoard;
 import at.elitezettl.kanban.card.CardRepository;
 import at.elitezettl.kanban.lane.LaneRepository;
 import at.elitezettl.kanban.lane.LaneSync;
@@ -45,6 +45,9 @@ public class TestData {
 
     @Inject
     BoardAccessRepository boardAccess;
+
+    @Inject
+    DefaultBoard defaultBoard;
 
     @Inject
     BoardMembers boardMembers;
@@ -100,7 +103,7 @@ public class TestData {
         cards.deleteAll();
         boards.deleteAll();
         boardAccess.deleteAll();
-        boards.ensure(BoardName.DEFAULT, BoardRepository.SYSTEM);
+        boards.ensure(defaultBoard.name(), BoardRepository.SYSTEM);
         personalLanes.deleteAll();
         seasonDates.deleteAll();
         pendingNotifications.deleteAll();

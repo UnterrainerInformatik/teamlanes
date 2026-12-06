@@ -53,20 +53,20 @@ class DoneCardsTest {
     fun doneAddressResolvesToTheViewWithItsFilters() {
         assertEquals(
             Resolved(Route.Done(DoneFilters(board = "elektrik", q = "lidl"))),
-            resolve("/done", mapOf("board" to "elektrik", "q" to "lidl")),
+            resolve("/done", mapOf("board" to "elektrik", "q" to "lidl"), "cms"),
         )
         assertEquals(
             Resolved(Route.Done(DoneFilters(assignee = "sina.muster@cms-building.at", from = "2026-11-23"))),
-            resolve("/done", mapOf("assignee" to "sina.muster@cms-building.at", "from" to "2026-11-23")),
+            resolve("/done", mapOf("assignee" to "sina.muster@cms-building.at", "from" to "2026-11-23"), "cms"),
         )
     }
 
     @Test
     fun kioskIsIgnoredAndBadValuesAreDropped() {
-        assertEquals(Resolved(Route.Done(DoneFilters())), resolve("/done", mapOf("kiosk" to "1")))
+        assertEquals(Resolved(Route.Done(DoneFilters())), resolve("/done", mapOf("kiosk" to "1"), "cms"))
         assertEquals(
             Resolved(Route.Done(DoneFilters()), "/done"),
-            resolve("/DONE/", mapOf("board" to "api", "from" to "gestern", "to" to "2026-13-01", "q" to "  ")),
+            resolve("/DONE/", mapOf("board" to "api", "from" to "gestern", "to" to "2026-13-01", "q" to "  "), "cms"),
         )
         assertFalse(BoardNames.isValid("done"))
     }

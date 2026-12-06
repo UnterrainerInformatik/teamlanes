@@ -155,7 +155,7 @@ class AuthSessionTest {
         assertEquals(AuthState.SignedIn, session(realm, store, navigator).start())
         assertEquals("/cms", navigator.path())
         assertEquals(mapOf("kiosk" to "1"), navigator.query())
-        assertEquals(Resolved(Route.Board("cms", kiosk = true)), resolve(navigator.path(), navigator.query()))
+        assertEquals(Resolved(Route.Board("cms", kiosk = true)), resolve(navigator.path(), navigator.query(), "cms"))
     }
 
     @Test

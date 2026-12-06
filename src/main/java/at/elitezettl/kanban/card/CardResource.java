@@ -102,7 +102,7 @@ public class CardResource {
             + "guesses names. Without dueDate the due date is the creation date plus 7 days. A parked card takes no "
             + "dueDate (400) and goes to the bottom of its lane by creation time. The removed staleAfterDays, with "
             + "any value, is 400 naming it. Answers 201 with the card "
-            + "and a Location header. board (default cms) is the board the card belongs to for good; an invalid "
+            + "and a Location header. board (default: the default board (KANBAN_DEFAULT_BOARD, cms by default)) is the board the card belongs to for good; an invalid "
             + "name is 400 naming board, a protected board the caller does not hold the role of is 404 naming "
             + "board. A card of a protected board can only be assigned to a holder of its role, else 400 naming "
             + "assignee (also on edit and move).")

@@ -25,6 +25,9 @@ public class BoardResource {
     @Inject
     CurrentUser user;
 
+    @Inject
+    DefaultBoard defaultBoard;
+
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Board snapshot", description = "The view of one board: lane Offen first, with only the "
@@ -39,8 +42,8 @@ public class BoardResource {
             + "invalid board name is 400 naming board; a protected board the caller may not see is 404. role is "
             + "the role that protects the board, null for a public board.")
     public BoardDto board(
-            @Parameter(description = "Board name; absent means cms.") @QueryParam("board") String name,
+            @Parameter(description = "Board name; absent means the default board (KANBAN_DEFAULT_BOARD, cms by default).") @QueryParam("board") String name,
             @Parameter(description = "1 for the wall screen's view, without the caller's own lane.") @QueryParam("kiosk") String kiosk) {
-        return board.snapshot(user.username(), BoardName.valid(name), KIOSK.equals(kiosk));
+        return board.snapshot(user.username(), defaultBoard.orDefault(name), KIOSK.equals(kiosk));
     }
 }

@@ -6,6 +6,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
+import at.elitezettl.kanban.board.DefaultBoard;
 import at.elitezettl.kanban.language.DefaultLanguage;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
@@ -23,6 +24,9 @@ public class AccessResource {
 
     @Inject
     DefaultLanguage defaultLanguage;
+
+    @Inject
+    DefaultBoard defaultBoard;
 
     @ConfigProperty(name = "quarkus.oidc.auth-server-url")
     Optional<String> authServerUrl;
@@ -42,13 +46,16 @@ public class AccessResource {
             + "name the person it acts for in the header X-Kanban-Person (a username from GET /api/lanes). "
             + "defaultLanguage is the installation's default language (en, de, fr, it, es or uk, set by "
             + "KANBAN_DEFAULT_LANGUAGE, de by default): a client shows it when the user's browser names none of "
-            + "these languages.")
+            + "these languages. defaultBoard is the installation's default board (set by KANBAN_DEFAULT_BOARD, cms by "
+            + "default): always stored, never deletable, the board of a card created without board, and the board "
+            + "a client opens for the old kiosk address /?kiosk=1.")
     public AccessDto access() {
         String language = defaultLanguage.get().tag();
+        String board = defaultBoard.name();
         if (access.isOpen()) {
-            return new AccessDto(AccessMode.OPEN.value(), null, null, language);
+            return new AccessDto(AccessMode.OPEN.value(), null, null, language, board);
         }
         return new AccessDto(AccessMode.KEYCLOAK.value(), authServerUrl.or(() -> issuer).orElse(null), clientId,
-                language);
+                language, board);
     }
 }

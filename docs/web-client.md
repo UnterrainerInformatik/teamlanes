@@ -172,7 +172,7 @@ A board is a name on the card (see [rest-api.md](rest-api.md#boards)); the addre
 | `/` | board list (`BoardListScreen`) |
 | `/cms`, `/elektrik`, `/georg` | that board; an unknown but valid name is an empty board |
 | `/cms?kiosk=1` | the wall screen's view of that board (see Kiosk mode) |
-| `/?kiosk=1` (old wall address) | replaced by `/cms?kiosk=1` |
+| `/?kiosk=1` (old wall address) | replaced by the kiosk address of the default board, `defaultBoard` of `GET /api/access` (`/cms?kiosk=1` unless `KANBAN_DEFAULT_BOARD` names another; `main.kt` hands it to the `Router` once access is loaded) |
 | `/CMS`, `/cms/x` | replaced by `/cms` (lowercased, further segments dropped, `history.replaceState`) |
 | `/done?board=&createdBy=&assignee=&q=&from=&to=` | the done cards (see Done cards); `kiosk=1` is ignored |
 | `/me`, `/me?board=elektrik` | the personal board, optionally limited to one board (see Personal board) |
@@ -187,7 +187,7 @@ A board is a name on the card (see [rest-api.md](rest-api.md#boards)); the addre
   end of its entry (tooltip and screen reader name `Board löschen`): a click calls `DELETE /api/boards/{name}` at once,
   without a confirmation and without opening the board, and reloads the list; a refusal (`409`, someone created a card
   on it meanwhile) shows the notice `Das Board hat inzwischen offene Karten und bleibt.` and reloads too. An empty
-  list (only when loading failed, since `cms` always exists) says how to open a board. A protected board (`role` of
+  list (only when loading failed, since the default board always exists) says how to open a board. A protected board (`role` of
   `GET /api/boards`) shows a lock and its role before the counts (`RoleMark`; screen readers hear
   `Nur für Rolle accounting`).
 - **A new board** is opened by typing its name into `Board öffnen`; the board list offers no other way to create
@@ -766,7 +766,7 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
 ![A board in kiosk mode on a 1920×1080 wall screen](images/kiosk.png)
 
 A wall screen opens a board with `?kiosk=1`, for example `https://kanban.example.com/cms?kiosk=1` (the old
-`/?kiosk=1` is replaced by it). The reference wall is a 28" at 1920×1080, Chromium without mouse and keyboard on a
+`/?kiosk=1` is replaced by the kiosk address of the installation's default board, `KANBAN_DEFAULT_BOARD`). The reference wall is a 28" at 1920×1080, Chromium without mouse and keyboard on a
 small Celeron N3160 machine.
 
 ```sh

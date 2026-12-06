@@ -2,7 +2,6 @@ package at.elitezettl.kanban.client
 
 import at.elitezettl.kanban.client.api.BoardDto
 import at.elitezettl.kanban.client.api.BoardView
-import at.elitezettl.kanban.client.api.DEFAULT_BOARD
 import at.elitezettl.kanban.client.api.EventLoop
 import at.elitezettl.kanban.client.api.KanbanApi
 import at.elitezettl.kanban.client.api.SnapshotStream
@@ -33,7 +32,7 @@ class BoardStoreTest {
         }
         val tokens = FakeTokens()
         return BoardStore(KanbanApi(http, "http://host", tokens), EventLoop(stream, tokens), backgroundScope)
-            .apply { open(BoardView(DEFAULT_BOARD)) }
+            .apply { open(BoardView("cms")) }
     }
 
     @Test

@@ -27,39 +27,48 @@ class BoardsTest {
 
     @Test
     fun startAddressIsTheBoardList() {
-        assertEquals(Resolved(Route.BoardList), resolve("/", emptyMap()))
+        assertEquals(Resolved(Route.BoardList), resolve("/", emptyMap(), "cms"))
     }
 
     @Test
     fun boardByAddress() {
-        assertEquals(Resolved(Route.Board("elektrik", kiosk = false)), resolve("/elektrik", emptyMap()))
-        assertEquals(Resolved(Route.Board("cms", kiosk = true)), resolve("/cms", mapOf("kiosk" to "1")))
-        assertEquals(Resolved(Route.Board("halle-2", kiosk = false)), resolve("/halle-2", emptyMap()))
+        assertEquals(Resolved(Route.Board("elektrik", kiosk = false)), resolve("/elektrik", emptyMap(), "cms"))
+        assertEquals(Resolved(Route.Board("cms", kiosk = true)), resolve("/cms", mapOf("kiosk" to "1"), "cms"))
+        assertEquals(Resolved(Route.Board("halle-2", kiosk = false)), resolve("/halle-2", emptyMap(), "cms"))
     }
 
     @Test
     fun uppercaseAddressIsLowered() {
-        assertEquals(Resolved(Route.Board("elektrik", kiosk = false), "/elektrik"), resolve("/Elektrik", emptyMap()))
+        assertEquals(Resolved(Route.Board("elektrik", kiosk = false), "/elektrik"), resolve("/Elektrik", emptyMap(), "cms"))
     }
 
     @Test
     fun trailingSlashAndFurtherSegmentsAreDropped() {
-        assertEquals(Resolved(Route.Board("cms", kiosk = false), "/cms"), resolve("/cms/", emptyMap()))
-        assertEquals(Resolved(Route.Board("cms", kiosk = false), "/cms"), resolve("/cms/x", emptyMap()))
+        assertEquals(Resolved(Route.Board("cms", kiosk = false), "/cms"), resolve("/cms/", emptyMap(), "cms"))
+        assertEquals(Resolved(Route.Board("cms", kiosk = false), "/cms"), resolve("/cms/x", emptyMap(), "cms"))
     }
 
     @Test
     fun invalidNames() {
-        assertEquals(Route.InvalidBoard("api-test!"), resolve("/api-test!", emptyMap()).route)
-        assertEquals(Route.InvalidBoard("-x"), resolve("/-x", emptyMap()).route)
-        assertEquals(Route.InvalidBoard("api"), resolve("/api", emptyMap()).route)
-        assertEquals(Route.InvalidBoard("über"), resolve("/%C3%BCber", emptyMap()).route)
-        assertEquals(Route.InvalidBoard("a".repeat(33)), resolve("/" + "a".repeat(33), emptyMap()).route)
+        assertEquals(Route.InvalidBoard("api-test!"), resolve("/api-test!", emptyMap(), "cms").route)
+        assertEquals(Route.InvalidBoard("-x"), resolve("/-x", emptyMap(), "cms").route)
+        assertEquals(Route.InvalidBoard("api"), resolve("/api", emptyMap(), "cms").route)
+        assertEquals(Route.InvalidBoard("über"), resolve("/%C3%BCber", emptyMap(), "cms").route)
+        assertEquals(Route.InvalidBoard("a".repeat(33)), resolve("/" + "a".repeat(33), emptyMap(), "cms").route)
     }
 
     @Test
     fun oldKioskAddressMovesToCms() {
-        assertEquals(Resolved(Route.Board("cms", kiosk = true), "/cms"), resolve("/", mapOf("kiosk" to "1")))
+        assertEquals(Resolved(Route.Board("cms", kiosk = true), "/cms"), resolve("/", mapOf("kiosk" to "1"), "cms"))
+    }
+
+    @Test
+    fun oldKioskAddressMovesToTheConfiguredDefaultBoard() {
+        assertEquals(
+            Resolved(Route.Board("dahoam", kiosk = true), "/dahoam"),
+            resolve("/", mapOf("kiosk" to "1"), "dahoam"),
+        )
+        assertEquals(Resolved(Route.BoardList), resolve("/", emptyMap(), "dahoam"))
     }
 
     @Test

@@ -308,14 +308,17 @@ Open in both modes. The web client reads it before anything else, instead of the
 mode is configured in one place (the backend):
 
 ```jsonc
-{ "mode": "keycloak", "oidcUrl": "https://auth.example.com/realms/myrealm", "clientId": "cms-kanban", "defaultLanguage": "de" }
-{ "mode": "open", "oidcUrl": null, "clientId": null, "defaultLanguage": "de" }
+{ "mode": "keycloak", "oidcUrl": "https://auth.example.com/realms/myrealm", "clientId": "cms-kanban", "defaultLanguage": "de", "defaultBoard": "cms" }
+{ "mode": "open", "oidcUrl": null, "clientId": null, "defaultLanguage": "de", "defaultBoard": "cms" }
 ```
 
 In Keycloak mode `oidcUrl` is `quarkus.oidc.auth-server-url` (`KANBAN_OIDC_URL`), `clientId` the public client to
 sign in with (authorization code with PKCE). `defaultLanguage` is the installation's default language
 (`KANBAN_DEFAULT_LANGUAGE`, default `de`; an unknown value is logged at start and counts as `de`), which the web
 client shows when the browser names none of its languages (see [web-client.md](web-client.md#languages)).
+`defaultBoard` is the installation's default board (`KANBAN_DEFAULT_BOARD`, default `cms`, see
+[configuration.md](configuration.md#board)); the web client sends the old wall address `/?kiosk=1` there. A client
+that gets no `defaultBoard` (an older backend) uses `cms`.
 
 ## Environment variables
 

@@ -78,7 +78,8 @@ class OpenModeTest {
                 .body("mode", equalTo("open"))
                 .body("oidcUrl", nullValue())
                 .body("clientId", nullValue())
-                .body("defaultLanguage", equalTo("fr"));
+                .body("defaultLanguage", equalTo("fr"))
+                .body("defaultBoard", equalTo("cms"));
     }
 
     @Test

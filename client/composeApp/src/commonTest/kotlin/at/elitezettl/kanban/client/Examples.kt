@@ -16,6 +16,7 @@ object Examples {
       "id": 42,
       "text": "Anruf Lidl (Gudrun) bis Fr 20.11.\nRückruf wegen Lieferschein",
       "title": "Anruf Lidl (Gudrun) bis Fr 20.11.",
+      "board": "cms",
       "assignee": "sina.muster@cms-building.at",
       "position": 0,
       "ageDays": 3,
@@ -45,6 +46,7 @@ object Examples {
     }"""
 
     const val BOARD = """{
+      "board": "cms",
       "lanes": [
         {"kind": "OPEN", "username": null, "firstName": null, "lastName": null, "displayName": "Offen",
          "email": null, "active": true, "openCardCount": 0, "cards": []},
@@ -70,6 +72,7 @@ object Examples {
         id = id,
         text = title,
         title = title,
+        board = "cms",
         assignee = assignee,
         position = position,
         ageDays = 1,
@@ -88,5 +91,5 @@ object Examples {
         cards = cards.toList(),
     )
 
-    fun board(vararg lanes: LaneDto) = BoardDto(lanes.toList(), overdueCardCount = 0, generatedAt = "2026-11-18T10:00:00Z")
+    fun board(vararg lanes: LaneDto) = BoardDto(lanes.toList(), board = "cms", overdueCardCount = 0, generatedAt = "2026-11-18T10:00:00Z")
 }

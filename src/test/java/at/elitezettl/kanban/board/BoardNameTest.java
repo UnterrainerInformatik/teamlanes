@@ -37,7 +37,9 @@ class BoardNameTest {
     }
 
     @Test
-    void noNameMeansCms() {
-        assertThat(BoardName.valid(null)).isEqualTo("cms");
+    void noNameIsInvalid() {
+        assertThat(BoardName.isValid(null)).isFalse();
+        assertThatThrownBy(() -> BoardName.valid(null)).isInstanceOfSatisfying(ApiException.class,
+                e -> assertThat(e.status()).isEqualTo(400));
     }
 }

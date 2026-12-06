@@ -38,7 +38,8 @@ class AccessKeycloakModeTest {
                 .body("mode", equalTo("keycloak"))
                 .body("oidcUrl", equalTo(Tokens.ISSUER))
                 .body("clientId", equalTo("cms-kanban"))
-                .body("defaultLanguage", equalTo("de"));
+                .body("defaultLanguage", equalTo("de"))
+                .body("defaultBoard", equalTo("cms"));
     }
 
     @Test

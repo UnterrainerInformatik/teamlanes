@@ -2,7 +2,6 @@ package at.elitezettl.kanban.client
 
 import at.elitezettl.kanban.client.api.BoardDto
 import at.elitezettl.kanban.client.api.BoardView
-import at.elitezettl.kanban.client.api.DEFAULT_BOARD
 import at.elitezettl.kanban.client.api.EventLoop
 import at.elitezettl.kanban.client.api.KanbanApi
 import at.elitezettl.kanban.client.api.PERSON_HEADER
@@ -46,6 +45,19 @@ class OpenModeTest {
         val access = AccessConfig.parse("""{"mode":"open","oidcUrl":null,"clientId":null}""")
         assertTrue(access.open)
         assertNull(access.oidcUrl)
+    }
+
+    @Test
+    fun accessNamesTheDefaultBoard() {
+        val access = AccessConfig.parse("""{"mode":"open","oidcUrl":null,"clientId":null,"defaultBoard":"dahoam"}""")
+        assertEquals("dahoam", access.board)
+    }
+
+    @Test
+    fun accessWithoutDefaultBoardFallsBackToCms() {
+        val access = AccessConfig.parse("""{"mode":"open","oidcUrl":null,"clientId":null}""")
+        assertNull(access.defaultBoard)
+        assertEquals("cms", access.board)
     }
 
     @Test
@@ -121,7 +133,7 @@ class OpenModeTest {
             EventLoop(stream, session),
             backgroundScope,
             choice,
-        ).apply { open(BoardView(DEFAULT_BOARD)) }
+        ).apply { open(BoardView("cms")) }
         runCurrent()
 
         store.choosePerson("anna-berger")
@@ -219,7 +231,7 @@ class OpenModeTest {
             EventLoop(stream, session),
             backgroundScope,
             choice,
-        ).apply { open(BoardView(DEFAULT_BOARD)) }
+        ).apply { open(BoardView("cms")) }
     }
 
     private fun me(person: String?): String =

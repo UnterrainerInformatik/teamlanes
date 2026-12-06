@@ -24,7 +24,7 @@ data class CardDto(
     val text: String,
     val title: String,
     /** The board the card belongs to; it never changes. */
-    val board: String = DEFAULT_BOARD,
+    val board: String,
     val assignee: String? = null,
     val position: Int? = null,
     /**
@@ -104,7 +104,7 @@ data class LaneDto(
 @Serializable
 data class BoardDto(
     val lanes: List<LaneDto>,
-    val board: String = DEFAULT_BOARD,
+    val board: String,
     /** The client role that protects the board, `null` for a public board. */
     val role: String? = null,
     val focus: Boolean = false,
@@ -232,8 +232,6 @@ data class ErrorBody(
     val fields: Map<String, String> = emptyMap(),
 )
 
-/** Board of cards from before boards existed, and of requests without a board. */
-const val DEFAULT_BOARD = "cms"
 
 const val PRIORITY_NORMAL = "normal"
 const val PRIORITY_HIGH = "high"

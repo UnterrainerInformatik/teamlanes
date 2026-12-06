@@ -53,7 +53,7 @@ The machine-readable description is the OpenAPI document at `/q/openapi` (no tok
 | `GET /api/me` | | `200` identity | Who the caller is (the main account for a secondary sign-in; open mode: the chosen person, or all `null`), whether they are an administrator (`admin`), and their client roles (`boardRoles`) |
 | `GET /api/me/notifications` | | `200` notification setting | The caller's e-mail notification switch, see [e-mail notifications](#e-mail-notifications) |
 | `PUT /api/me/notifications` | notification setting | `200` notification setting, `400`, `409` | Switch the caller's e-mail notifications on or off |
-| `GET /api/access` | | `200` access | The mode (`keycloak` / `open`), in Keycloak mode where to sign in, and the installation's `defaultLanguage`; no token in either mode |
+| `GET /api/access` | | `200` access | The mode (`keycloak` / `open`), in Keycloak mode where to sign in, and the installation's `defaultLanguage` and `defaultBoard`; no token in either mode |
 | `GET /api/seasons` | | `200` season list | Seasons with their next window and extra dates, plus today's season, see [seasons](#seasons) |
 | `PUT /api/seasons/{id}/extra-dates` | ISO date array | `200` season, `400`, `403`, `404`, `409` | Replace a season's extra dates (administrators only), see [seasons](#seasons) |
 | `POST /api/admin/test-mail` | `{"to"}` | `200` `{sent, to}`, `400`, `403`, `409`, `502` | Send one test mail through the SMTP server (administrators only), see [administration](#administration) |
@@ -214,7 +214,10 @@ The server keeps the list of boards in table `board` (`name`, `created_at`, `cre
 board is stored when its first card is created (`POST /api/cards` or the MCP tool `create_card`) or with
 `PUT /api/boards/{name}`, and stays until it is deleted, also while it has no open cards. Reading never stores a
 board: `GET /api/board`, its event stream and `GET /api/cards?board=` answer for any valid name (an empty snapshot
-for an unknown one), so a typo in `Board öffnen` leaves nothing behind. The default board `cms` always exists.
+for an unknown one), so a typo in `Board öffnen` leaves nothing behind. The installation's default board always exists: `cms`, or the board named by `KANBAN_DEFAULT_BOARD` (see
+[configuration.md](configuration.md#board)). It cannot be deleted (`409`), and a card created without `board`, as well
+as `GET /api/board` and its event stream without `board`, use it. After the variable changes, the former default board
+stays as an ordinary board.
 
 ```mermaid
 stateDiagram-v2

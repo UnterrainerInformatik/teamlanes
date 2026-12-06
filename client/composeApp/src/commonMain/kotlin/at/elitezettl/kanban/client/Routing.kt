@@ -1,6 +1,6 @@
 package at.elitezettl.kanban.client
 
-import at.elitezettl.kanban.client.api.DEFAULT_BOARD
+import at.elitezettl.kanban.client.auth.AccessConfig
 import at.elitezettl.kanban.client.auth.Navigator
 import at.elitezettl.kanban.client.auth.pageQuery
 import at.elitezettl.kanban.client.season.SeasonOverride
@@ -52,15 +52,16 @@ data class Resolved(val route: Route, val replacePath: String? = null)
 
 /**
  * The first path segment names the board. A name in uppercase is shown lowercased, further segments are dropped, and
- * the old wall address `/?kiosk=1` becomes `/cms?kiosk=1`.
+ * the old wall address `/?kiosk=1` becomes the kiosk address of the installation's [defaultBoard], such as
+ * `/cms?kiosk=1`.
  */
-fun resolve(path: String, query: Map<String, String>): Resolved {
+fun resolve(path: String, query: Map<String, String>, defaultBoard: String): Resolved {
     val kiosk = isKioskMode(query)
     val season = seasonOverride(query)
     val segment = path.trim('/').substringBefore('/')
     if (segment.isEmpty()) {
         return if (kiosk) {
-            Resolved(Route.Board(DEFAULT_BOARD, kiosk = true, season), "/$DEFAULT_BOARD")
+            Resolved(Route.Board(defaultBoard, kiosk = true, season), "/$defaultBoard")
         } else {
             Resolved(Route.BoardList, "/".takeIf { path != "/" })
         }
@@ -97,15 +98,19 @@ fun boardPath(typed: String): String = "/" + typed.trim().lowercase()
 
 /**
  * The current [route], read from the address on [refresh] (after the sign-in, and when the browser goes back or
- * forward). [open] moves to another address of the app without reloading.
+ * forward). [open] moves to another address of the app without reloading. [defaultBoard] is set from
+ * `GET /api/access` before the first [refresh].
  */
 class Router(private val navigator: Navigator) {
     private val _route = MutableStateFlow<Route?>(null)
     val route: StateFlow<Route?> = _route.asStateFlow()
 
+    /** The installation's default board, where the old wall address `/?kiosk=1` leads. */
+    var defaultBoard: String = AccessConfig.FALLBACK_BOARD
+
     fun refresh() {
         val query = navigator.query()
-        val resolved = resolve(navigator.path(), query)
+        val resolved = resolve(navigator.path(), query, defaultBoard)
         resolved.replacePath?.let { navigator.replaceAddress(it, pageQuery(query)) }
         _route.value = resolved.route
     }

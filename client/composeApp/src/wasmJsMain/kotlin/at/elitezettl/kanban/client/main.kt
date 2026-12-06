@@ -70,7 +70,7 @@ fun main() {
     ComposeViewport(document.body!!) {
         WithFallbackFonts {
             ProvideStrings(language) {
-                Startup(preferences, loadAccess = { loadAccess(http, origin, language) }) { access ->
+                Startup(preferences, loadAccess = { loadAccess(http, origin, language, router) }) { access ->
                     val wiring = remember(access) {
                         val choice = if (access.open) PersonChoice(preferences) else null
                         val session = if (choice != null) {
@@ -103,9 +103,15 @@ private class Wiring(
     val done: DoneStore,
 )
 
-/** [fetchAccess], and the installation's default language from its answer into [language]. */
-private suspend fun loadAccess(http: HttpClient, origin: String, language: LanguageState): AccessConfig =
-    fetchAccess(http, origin).also { language.setDefault(Language.of(it.defaultLanguage)) }
+/**
+ * [fetchAccess], and from its answer the installation's default language into [language] and its default board into
+ * [router].
+ */
+private suspend fun loadAccess(http: HttpClient, origin: String, language: LanguageState, router: Router): AccessConfig =
+    fetchAccess(http, origin).also {
+        language.setDefault(Language.of(it.defaultLanguage))
+        router.defaultBoard = it.board
+    }
 
 /** The browser's preferred languages (`navigator.languages`), most preferred first. */
 private fun browserLanguages(): List<String> = navigatorLanguages().split(',').filter { it.isNotBlank() }

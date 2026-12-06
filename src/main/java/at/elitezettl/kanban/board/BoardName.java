@@ -12,9 +12,6 @@ import at.elitezettl.kanban.common.ApiException;
  */
 public final class BoardName {
 
-    /** Board of cards created without a board, and of every card from before boards existed. */
-    public static final String DEFAULT = "cms";
-
     public static final int MAX_LENGTH = 32;
 
     /** Request field and query parameter that carries a board name; named in every error. */
@@ -22,6 +19,11 @@ public final class BoardName {
 
     /** First path segments the app or the proxy uses itself; {@code me} is the personal board, {@code done} the done cards. */
     public static final Set<String> RESERVED = Set.of("api", "mcp", "q", "ai", "help", "assets", "boards", "me", "done");
+
+    /** The rules in words, for error messages. */
+    public static final String RULES = "a board name is 1 to " + MAX_LENGTH + " characters of lowercase letters a-z, "
+            + "digits and '-', starting with a letter or digit, and not one of the reserved names "
+            + String.join(", ", RESERVED.stream().sorted().toList()) + ".";
 
     private static final Pattern PATTERN = Pattern.compile("[a-z0-9][a-z0-9-]{0," + (MAX_LENGTH - 1) + "}");
 
@@ -33,14 +35,12 @@ public final class BoardName {
     }
 
     /**
-     * @param name a board name from a request, or {@code null} for {@link #DEFAULT}
+     * @param name a board name from a request; {@code null} breaks the rules (see {@link DefaultBoard#orDefault} for
+     *             requests where an absent board means the default board)
      * @return the name
      * @throws ApiException 400 naming {@value #FIELD} when the name breaks the rules
      */
     public static String valid(String name) {
-        if (name == null) {
-            return DEFAULT;
-        }
         if (!isValid(name)) {
             throw ApiException.badRequest(FIELD, "board must be 1 to " + MAX_LENGTH + " characters of lowercase "
                     + "letters a-z, digits and '-', starting with a letter or digit, and not one of the reserved "

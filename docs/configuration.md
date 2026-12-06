@@ -44,6 +44,7 @@ The schema is created and extended by the backend itself at start (Hibernate `up
 | `KANBAN_HTTP_PORT` | `8081` | HTTP port of the backend. |
 | `KANBAN_TIME_ZONE` | `Europe/Vienna` | Time zone of the board: which calendar day is "today" for due dates and overdue cards. |
 | `KANBAN_DEFAULT_LANGUAGE` | `de` | `en`, `de`, `fr`, `it`, `es` or `uk`: the web client's language when the browser names none of them, and the language of mails to people whose language is not known yet. |
+| `KANBAN_DEFAULT_BOARD` | `cms` | The installation's default board: always stored, cannot be deleted, the board of a card created without a board, and where the old wall address `/?kiosk=1` leads (`defaultBoard` of `GET /api/access`). Empty counts as `cms`. A name that breaks the board name rules (1 to 32 of `a-z`, `0-9`, `-`, not starting with `-`, not reserved) stops the backend at start. When the value changes, the former default board stays as an ordinary board and can be deleted once it has no open cards. |
 | `KANBAN_MERGE_DOMAINS` | `elite-zettl.at,cms-building.at,unterrainer.info` | Keycloak mode: ordered, comma-separated mail domains; accounts with the same first and last name on these domains are one person with one lane, the first domain wins. Empty means the default; to switch merging off set a domain nobody uses. See [rest-api.md](rest-api.md#one-person-several-accounts). |
 
 ### E-mail notifications

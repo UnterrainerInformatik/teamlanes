@@ -191,10 +191,10 @@ class PersonalBoardTest {
 
     @Test
     fun meIsThePersonalBoardWithItsFilter() {
-        assertEquals(Resolved(Route.Personal(null, kiosk = false)), resolve("/me", emptyMap()))
-        assertEquals(Resolved(Route.Personal("elektrik", kiosk = false)), resolve("/me", mapOf("board" to "elektrik")))
-        assertEquals(Resolved(Route.Personal(null, kiosk = true)), resolve("/me", mapOf("kiosk" to "1")))
-        assertEquals(Resolved(Route.Personal(null, kiosk = false), "/me"), resolve("/ME/x", mapOf("board" to "API")))
+        assertEquals(Resolved(Route.Personal(null, kiosk = false)), resolve("/me", emptyMap(), "cms"))
+        assertEquals(Resolved(Route.Personal("elektrik", kiosk = false)), resolve("/me", mapOf("board" to "elektrik"), "cms"))
+        assertEquals(Resolved(Route.Personal(null, kiosk = true)), resolve("/me", mapOf("kiosk" to "1"), "cms"))
+        assertEquals(Resolved(Route.Personal(null, kiosk = false), "/me"), resolve("/ME/x", mapOf("board" to "API"), "cms"))
         assertFalse(BoardNames.isValid("me"))
         assertEquals("/me?board=cms", personalPath("cms"))
         assertEquals("/me", personalPath(null))

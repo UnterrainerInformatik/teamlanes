@@ -30,6 +30,9 @@ public class BoardEventsResource {
     @Inject
     BoardAccess boardAccess;
 
+    @Inject
+    DefaultBoard defaultBoard;
+
     @GET
     @Produces(MediaType.SERVER_SENT_EVENTS)
     @Operation(summary = "Live board stream", description = "Server-sent events. The first event 'snapshot' carries "
@@ -44,9 +47,9 @@ public class BoardEventsResource {
             + "board access of the roles the stream was opened with. An invalid board name is 400 naming board; a "
             + "protected board the caller may not see is 404.")
     public void events(@Context SseEventSink sink, @Context Sse sse, @Context HttpServerResponse response,
-            @Parameter(description = "Board name; absent means cms.") @QueryParam("board") String name,
+            @Parameter(description = "Board name; absent means the default board (KANBAN_DEFAULT_BOARD, cms by default).") @QueryParam("board") String name,
             @Parameter(description = "1 for the wall screen's view, without the caller's own lane.") @QueryParam("kiosk") String kiosk) {
-        String board = BoardName.valid(name);
+        String board = defaultBoard.orDefault(name);
         boardAccess.checkVisible(boardAccess.caller(), board);
         response.putHeader("Cache-Control", "no-cache");
         response.putHeader("X-Accel-Buffering", "no");

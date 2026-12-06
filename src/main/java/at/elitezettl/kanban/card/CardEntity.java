@@ -39,6 +39,9 @@ public class CardEntity extends AuditedEntity {
     /** Upper bound for the title (the first non-blank line), the size of the {@code title} column. */
     public static final int MAX_TITLE_LENGTH = 4000;
 
+    /** Board of every card from before boards existed; the column default of {@link #board}. */
+    static final String LEGACY_BOARD = "cms";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
@@ -52,12 +55,13 @@ public class CardEntity extends AuditedEntity {
     public String title;
 
     /**
-     * Board the card was created on (see {@link BoardName}); never changes afterwards. The default fills existing rows
-     * on schema update.
+     * Board the card was created on (see {@link BoardName}); never changes afterwards. The column default only filled
+     * the rows from before boards existed, which belong to {@value #LEGACY_BOARD}; it is not the installation's default
+     * board (see {@link at.elitezettl.kanban.board.DefaultBoard}).
      */
-    @ColumnDefault("'" + BoardName.DEFAULT + "'")
+    @ColumnDefault("'" + LEGACY_BOARD + "'")
     @Column(nullable = false, length = BoardName.MAX_LENGTH)
-    public String board = BoardName.DEFAULT;
+    public String board;
 
     @ManyToOne
     @JoinColumn(name = "lane_id")

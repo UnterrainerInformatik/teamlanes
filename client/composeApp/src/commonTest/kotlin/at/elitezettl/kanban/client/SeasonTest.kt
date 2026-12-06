@@ -34,10 +34,10 @@ class SeasonTest {
 
     @Test
     fun boardViewCarriesTheSeason() {
-        val board = kanbanJson.decodeFromString(BoardDto.serializer(), """{"lanes": [], "season": "christmas"}""")
+        val board = kanbanJson.decodeFromString(BoardDto.serializer(), """{"board": "cms", "lanes": [], "season": "christmas"}""")
         assertEquals(Season.CHRISTMAS, Season.fromId(board.season))
-        assertNull(kanbanJson.decodeFromString(BoardDto.serializer(), """{"lanes": []}""").season)
-        assertNull(kanbanJson.decodeFromString(BoardDto.serializer(), """{"lanes": [], "season": null}""").season)
+        assertNull(kanbanJson.decodeFromString(BoardDto.serializer(), """{"board": "cms", "lanes": []}""").season)
+        assertNull(kanbanJson.decodeFromString(BoardDto.serializer(), """{"board": "cms", "lanes": [], "season": null}""").season)
     }
 
     @Test
@@ -53,11 +53,11 @@ class SeasonTest {
     fun routeTakesTheParameter() {
         assertEquals(
             Resolved(Route.Board("cms", kiosk = true, SeasonOverride.Off)),
-            resolve("/cms", mapOf("kiosk" to "1", "season" to "0")),
+            resolve("/cms", mapOf("kiosk" to "1", "season" to "0"), "cms"),
         )
         assertEquals(
             Resolved(Route.Board("cms", kiosk = false, SeasonOverride.Forced(Season.EASTER))),
-            resolve("/cms", mapOf("season" to "easter")),
+            resolve("/cms", mapOf("season" to "easter"), "cms"),
         )
     }
 

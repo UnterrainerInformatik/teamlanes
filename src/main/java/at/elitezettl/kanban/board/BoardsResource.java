@@ -39,7 +39,7 @@ public class BoardsResource {
     @Operation(summary = "List boards", description = "Every stored board the caller may see, also boards without "
             + "open cards, with name, openCardCount, myOpenCardCount (the open cards of the board assigned to the "
             + "caller, a secondary account counting as its main account; 0 for a caller without a person), deletable "
-            + "(no open cards and not the default board cms) and role (the client role that protects the board, null "
+            + "(no open cards and not the default board (KANBAN_DEFAULT_BOARD, cms by default)) and role (the client role that protects the board, null "
             + "for a public board; a protected board is listed only to holders of its role), ordered by name. A board is stored when its first card is created or "
             + "with PUT /api/boards/{name}, and stays until it is deleted; reading a board does not store it.")
     public List<BoardSummaryDto> boards() {
@@ -63,7 +63,7 @@ public class BoardsResource {
     @Path("/{name}")
     @Operation(summary = "Delete an empty board", description = "Removes a board without open cards: 204. Its done "
             + "cards stay unchanged and keep their board name; a new card on that name stores the board again. 409 "
-            + "naming board while the board has open cards and for the default board cms, 404 for a board that is "
+            + "naming board while the board has open cards and for the default board (KANBAN_DEFAULT_BOARD, cms by default), 404 for a board that is "
             + "not stored or protected by a role the caller does not hold, 400 naming board for an invalid name. "
             + "The role of a protected board stays stored, so its done cards stay protected and the board is "
             + "protected again when it is stored again.")

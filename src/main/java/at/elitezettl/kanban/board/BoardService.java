@@ -68,6 +68,9 @@ public class BoardService {
     BoardAccess boardAccess;
 
     @Inject
+    DefaultBoard defaultBoard;
+
+    @Inject
     Event<BoardChanged> boardChanged;
 
     @Inject
@@ -215,9 +218,9 @@ public class BoardService {
         if (entity == null) {
             throw ApiException.notFound("There is no board '" + board + "'.");
         }
-        if (BoardName.DEFAULT.equals(board)) {
+        if (defaultBoard.is(board)) {
             throw new ApiException(409, "The default board cannot be deleted.",
-                    Map.of(BoardName.FIELD, "The default board " + BoardName.DEFAULT + " cannot be deleted."));
+                    Map.of(BoardName.FIELD, "The default board " + board + " cannot be deleted (KANBAN_DEFAULT_BOARD)."));
         }
         if (cards.count("board = ?1 and done = false", board) > 0) {
             throw new ApiException(409, "The board still has open cards.",
@@ -240,8 +243,8 @@ public class BoardService {
         return counts;
     }
 
-    private static BoardSummaryDto summary(String name, long[] counts, BoardVisibility visibility) {
-        return new BoardSummaryDto(name, counts[0], counts[1], counts[0] == 0 && !BoardName.DEFAULT.equals(name),
+    private BoardSummaryDto summary(String name, long[] counts, BoardVisibility visibility) {
+        return new BoardSummaryDto(name, counts[0], counts[1], counts[0] == 0 && !defaultBoard.is(name),
                 visibility.role(name));
     }
 

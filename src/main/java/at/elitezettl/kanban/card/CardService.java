@@ -21,6 +21,7 @@ import at.elitezettl.kanban.board.BoardAccess;
 import at.elitezettl.kanban.board.BoardName;
 import at.elitezettl.kanban.board.BoardRepository;
 import at.elitezettl.kanban.board.BoardVisibility;
+import at.elitezettl.kanban.board.DefaultBoard;
 import at.elitezettl.kanban.common.ApiException;
 import at.elitezettl.kanban.identity.CurrentUser;
 import at.elitezettl.kanban.lane.LaneEntity;
@@ -62,6 +63,9 @@ public class CardService {
 
     @Inject
     LaneService laneService;
+
+    @Inject
+    DefaultBoard defaultBoard;
 
     @Inject
     BoardLock boardLock;
@@ -109,7 +113,7 @@ public class CardService {
         String text = CardRules.validText(request.text());
         LocalDate dueDate = CardRules.validDueDate(request.dueDate());
         CardPriority priority = CardRules.validPriority(request.priority());
-        String board = BoardName.valid(request.board());
+        String board = defaultBoard.orDefault(request.board());
         boardAccess.checkVisible(boardAccess.caller(), board);
         LaneEntity lane = laneService.resolveAssignee(request.assignee(), "assignee");
         boardAccess.checkAssignee(board, lane);

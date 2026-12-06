@@ -18,6 +18,7 @@ services:
       - KANBAN_DB_PASSWORD=${KANBAN_DB_PASSWORD:?missing in .env}
       - KANBAN_PUBLIC_URL=${KANBAN_PUBLIC_URL:-http://localhost:8080}
       - KANBAN_DEFAULT_LANGUAGE=${KANBAN_DEFAULT_LANGUAGE:-en}
+      - KANBAN_DEFAULT_BOARD=${KANBAN_DEFAULT_BOARD:-cms}
       - KANBAN_TIME_ZONE=${KANBAN_TIME_ZONE:-Europe/Vienna}
 
   web:

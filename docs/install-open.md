@@ -41,7 +41,7 @@ The stack in [examples/docker-compose.yml](examples/docker-compose.yml) has four
 2. User menu → `I am …` → pick yourself (stored in the browser).
 3. `+ Card` creates a card in lane `Open`; drag it to a person, or onto `Done` when it is done.
 4. `My cards` shows your own cards on your personal board with columns of your choice.
-5. A board is just an address: `http://localhost:8080/cms` is the default board, `http://localhost:8080/workshop`
+5. A board is just an address: `http://localhost:8080/cms` is the default board (see `KANBAN_DEFAULT_BOARD` below), `http://localhost:8080/workshop`
    opens (and, with the first card, creates) another one.
 6. A wall screen opens a board with `?kiosk=1`, for example `http://<host>:8080/cms?kiosk=1`.
 
@@ -53,6 +53,8 @@ Change the values in `.env` (or in the compose file) and run `docker compose up 
 
 - `KANBAN_DEFAULT_LANGUAGE`: `en` in the example; `de`, `fr`, `it`, `es` or `uk`. Each browser can also pick its
   language in the user menu.
+- `KANBAN_DEFAULT_BOARD`: the board that always exists and cannot be deleted, `cms` unless you name another (for
+  example `home`); 1 to 32 of `a-z`, `0-9` and `-`.
 - `KANBAN_TIME_ZONE`: the day that counts as "today" for due dates.
 - `KANBAN_PUBLIC_URL`: the address people use, if not `http://localhost:8080`. The backend uses it for links in
   mails, the `web` service for the help pages and the guide for AI tools (empty there: the address in the browser).

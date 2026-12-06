@@ -80,7 +80,7 @@ class DtoTest {
     }
 
     @Test
-    fun withoutBoardFieldsItIsBoardCms() {
+    fun exampleBoardAndItsCardsCarryTheirBoard() {
         val board = kanbanJson.decodeFromString(BoardDto.serializer(), Examples.BOARD)
         assertEquals("cms", board.board)
         assertEquals(false, board.focus)
