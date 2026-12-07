@@ -15,8 +15,28 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Every motif is drawn in a 100 x 100 unit box around the origin (y grows downwards) and placed with [motif]. Paths
-// and strokes are built once, so drawing a motif allocates nothing. All drawn for this project.
+// Every motif is drawn in a 100 x 100 unit box around the origin (y grows downwards) and placed with [motif] or, as a
+// cached picture, with [sprite]. Paths and strokes are built once, so drawing a motif allocates nothing. All drawn for
+// this project. A motif that moves by itself repeats after its period (the constants below, in seconds), so a sprite
+// sheet of [PHASES] pictures per period shows it.
+
+private const val TAU = (2 * PI).toFloat()
+const val FIR_PERIOD = TAU / 3f
+const val SLEIGH_PERIOD = TAU / 8f
+const val REINDEER_PERIOD = TAU / 10f
+const val CHRISTKIND_PERIOD = TAU / 9f
+const val SWEEP_PERIOD = TAU / 10f
+const val CHAMPAGNE_PERIOD = 26f / 18f
+const val ROCKET_PERIOD = TAU / 25f
+const val BUNNY_PERIOD = TAU / 4f
+const val CHICK_PERIOD = TAU / 6f
+const val BUTTERFLY_PERIOD = TAU / 14f
+const val CUPID_PERIOD = TAU / 10f
+const val BAT_PERIOD = TAU / 18f
+const val WITCH_PERIOD = TAU / 9f
+const val FLUTE_PERIOD = 26f / 16f
+const val LOUNGE_PERIOD = TAU / 3f
+const val SNOWMAN_PERIOD = TAU / 3f
 
 private val WHITE = Color.White
 private val BLACK = Color(0xFF1A1A1A)
@@ -274,7 +294,7 @@ fun DrawScope.champagne(f: Frame) {
             drawLine(Color(0xFFECEFF1), Offset(-10f, 32f), Offset(10f, 32f), 3f, StrokeCap.Round)
         }
     }
-    val sparkle = 0.4f + 0.6f * sin(f.s * 5f).coerceAtLeast(0f)
+    val sparkle = 0.4f + 0.6f * sin(f.s * TAU / CHAMPAGNE_PERIOD).coerceAtLeast(0f)
     motif(0f, -44f, 14f) { starShape(GOLD, sparkle) }
 }
 
@@ -380,8 +400,9 @@ fun DrawScope.butterfly(f: Frame, color: Color, phase: Float) {
     drawLine(BLACK, Offset(0f, -22f), Offset(6f, -32f), 1.5f)
 }
 
-/** Blades of grass along the bottom edge of the draw area, [height] px tall, swaying. */
+/** Blades of grass along the bottom edge of the draw area, [height] px tall, swaying; frame pass only. */
 fun DrawScope.grass(f: Frame, height: Float, salt: Int, color: Color) {
+    if (f.still) return
     val w = size.width
     val step = height * 0.35f + 1f
     var x = 0f
@@ -470,12 +491,19 @@ private val PUMPKIN_FACE = shape {
 
 /** A carved pumpkin whose face flickers like a candle inside. */
 fun DrawScope.pumpkin(f: Frame, salt: Int) {
+    pumpkinLit(pumpkinFlicker(f, salt))
+}
+
+/** How bright the candle in pumpkin [salt] burns at the frame time, 0.3 to 1. */
+fun pumpkinFlicker(f: Frame, salt: Int) = 0.65f + 0.35f * sin(f.s * 11f + salt) * sin(f.s * 7.3f + salt * 2)
+
+/** A carved pumpkin whose face glows with [flicker] (0 to 1). */
+fun DrawScope.pumpkinLit(flicker: Float) {
     val orange = Color(0xFFF57C00)
     drawRect(Color(0xFF558B2F), Offset(-4f, -44f), Size(8f, 14f))
     drawOval(Color(0xFFEF6C00), Offset(-42f, -32f), Size(40f, 62f))
     drawOval(Color(0xFFEF6C00), Offset(2f, -32f), Size(40f, 62f))
     drawOval(orange, Offset(-26f, -34f), Size(52f, 66f))
-    val flicker = 0.65f + 0.35f * sin(f.s * 11f + salt) * sin(f.s * 7.3f + salt * 2)
     drawPath(PUMPKIN_FACE, Color(0xFF3E2723))
     drawPath(PUMPKIN_FACE, Color(0xFFFFEB3B), flicker)
 }
@@ -583,7 +611,7 @@ fun DrawScope.flute(f: Frame) {
  * A reindeer lying on its belly, Santa hat askew, eyes closed with delight, a glass of sparkling wine in its hoof; its
  * belly rests on y = 24.
  */
-fun DrawScope.loungingReindeer(f: Frame) {
+fun DrawScope.loungingReindeer(f: Frame, withFlute: Boolean = true) {
     val body = Color(0xFF8D5524)
     val dark = Color(0xFF6D4C41)
     val wag = sin(f.s * 3f) * 4f
@@ -606,8 +634,11 @@ fun DrawScope.loungingReindeer(f: Frame) {
         drawCircle(WHITE, 3.2f, Offset(10f, -18f))
     }
     drawLine(body, Offset(14f, 6f), Offset(38f, 2f), 6f, StrokeCap.Round)
-    motif(42f, -10f, 40f, rotation = -12f + sin(f.s * 2f) * 4f) { flute(f) }
+    if (withFlute) motif(42f, -10f, 40f, rotation = loungeFluteTilt(f)) { flute(f) }
 }
+
+/** The tilt of the lounging reindeer's glass, which sways on its own beat. */
+fun loungeFluteTilt(f: Frame) = -12f + sin(f.s * 2f) * 4f
 
 private val LOUNGE_HAT = shape { moveTo(-11f, 0f); lineTo(11f, 0f); lineTo(9f, -18f); close() }
 
@@ -662,21 +693,29 @@ fun DrawScope.presentTrailer() {
 
 /** A sparkling wine bottle in a cooler; every few seconds the cork pops and flies up in an arc, foam spilling. */
 fun DrawScope.poppingBottle(f: Frame) {
-    val cycle = wrap(f.s, 5f) / 5f
+    poppingBottleBody()
+    poppingBottleCork(f)
+}
+
+/** The bottle in its cooler, without the cork. */
+fun DrawScope.poppingBottleBody() {
     drawRect(Color(0xFFB0BEC5), Offset(-24f, 8f), Size(48f, 34f))
     drawRect(Color(0xFF90A4AE), Offset(-24f, 8f), Size(48f, 5f))
     drawRoundRect(Color(0xFF1B5E20), Offset(-10f, -26f), Size(20f, 50f), androidx.compose.ui.geometry.CornerRadius(6f))
     drawRect(Color(0xFF1B5E20), Offset(-4f, -44f), Size(8f, 20f))
     drawRect(GOLD, Offset(-5f, -46f), Size(10f, 10f))
     drawRect(Color(0xFFFFF8E1), Offset(-8f, -10f), Size(16f, 14f))
+}
+
+/** The cork flying off and the foam, every five seconds. */
+fun DrawScope.poppingBottleCork(f: Frame) {
+    val cycle = wrap(f.s, 5f) / 5f
     if (cycle < 0.45f) {
         val p = cycle / 0.45f
         drawCircle(Color(0xFFD7A86E), 4f, Offset(-50f * p, -50f - 70f * p + 90f * p * p))
         for (k in 0 until 6) {
             drawCircle(Color.White, 3f + k * 0.4f, Offset(-2f + sin(k * 2f) * 6f * p, -50f - k * 5f * p), 1f - p)
         }
-    } else {
-        drawCircle(Color(0xFFD7A86E), 4f, Offset(0f, -50f), 0f)
     }
 }
 

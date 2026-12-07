@@ -503,10 +503,20 @@ header and the board background (`SeasonalTint`; `SeasonalTintTest` keeps header
   and the card dialog (see below). Each slot is an empty `Spacer` with its own
   `graphicsLayer` and no pointer input (`DecorationSlot`), so clicks and drags pass through, and it takes no room:
   the kiosk shows exactly the same cards with and without decoration.
-- **Motion:** `rememberDecoration` runs a `withInfiniteAnimationFrameMillis` loop at about 30 frames a second while a
-  season is shown, in kiosk mode too. Compose for Web redraws the whole canvas each frame: on the wall's Celeron N3160
-  that keeps the page's main thread busy and the machine at about 40 %, which is accepted; without a season no loop runs. The frame time is read only inside the slots'
-  draw lambdas, so a frame redraws the decoration layers and never recomposes or redraws lanes and cards. Ambient
+- **Motion:** while a season is shown (in kiosk mode too), `rememberDecoration` advances the decoration's clock at
+  most 30 times a second through `paceFrames`: it waits with `delay` until the next 33 ms slot, then asks for exactly
+  one frame, and a late frame does not cause a burst of catch-up frames. Between two decoration frames the page does
+  not redraw, so a 144 Hz desktop draws about 30 frames a second, not 144; without a season no loop runs. The frame
+  time is read only inside the slots' draw lambdas, so a frame redraws the decoration layers and never recomposes or
+  redraws lanes and cards. Each slot draws in two passes: the parts that never move (garland swags and baubles, snow
+  drifts, strings of bunting and chains, dots) once into a cached still picture through `drawWithCache`, redrawn only
+  on a resize, theme or layout change; the moving parts on top every frame. Motifs are sprites (`Sprites.kt`): drawn
+  once per pixel size into an immutable bitmap, periodic motion (legs, wings, a wave) as 8 phase pictures per cycle,
+  then placed with one call. Particles (snow, stars, lights, confetti, fireworks) stay plain circles and lines. All
+  cached pictures are immutable bitmaps, so Skia uploads each texture once; replaying recorded drawings or batching
+  points with round caps measured several times more expensive. On the wall's Celeron N3160 (Christmas, 3 lanes) the
+  page went from 13 frames a second with the main thread always busy to 30 decoration frames with it busy about
+  60 % of the time (`ScriptDuration` 585 instead of 977 ms a second). Ambient
   motion (snow, twinkling lights, fireworks, confetti, hearts, bats, butterflies) is a pure function of the time with
   seeded pseudo-random particles, so frames allocate nothing. `FlyByScheduler` sends one fly-by at a time across the
   header, 2 to 3 minutes after the previous one, taking the season's fly-bys in turn (Santa's sleigh and the

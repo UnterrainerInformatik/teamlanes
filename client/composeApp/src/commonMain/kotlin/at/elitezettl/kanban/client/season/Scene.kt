@@ -13,21 +13,49 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** What a scene's drawers read each frame; one per decoration, refilled before every draw, so frames allocate none. */
-class Frame {
+/**
+ * What a scene's drawers read each frame; one per decoration, refilled before every draw, so frames allocate none.
+ * A slot is drawn in two passes: once with [still] true into its cached still picture (everything that does not
+ * move), then every frame with [still] false for the moving parts on top.
+ */
+class Frame(
+    /** The decoration's sprites; phase frames share their parent's. */
+    val sprites: SpriteCache = SpriteCache(),
+) {
     /** Milliseconds since the decoration appeared. */
     var t = 0L
     var dark = false
     var density = 1f
 
+    /** True while the still pass draws the slot's still picture; the time is then 0 and must not matter. */
+    var still = false
+
+    /** The cached pictures of the slot being drawn; `null` inside a sprite or band picture. */
+    var slot: SlotCache? = null
+
+    private var phase: Frame? = null
+
     /** Seconds, for the motion formulas. */
     val s: Float get() = t / 1000f
+
+    /**
+     * A frame standing for [phase] of a motion with [period] seconds shifted by [offset] (see [phaseAt]): the time in
+     * the middle of that phase, for drawing a sprite or band picture. Reused; valid until the next call.
+     */
+    fun phaseFrame(phase: Int, period: Float, offset: Float): Frame {
+        val at = this.phase ?: Frame(sprites).also { this.phase = it }
+        at.t = if (period <= 0f) 0L else (((phase + 0.5f) * period / PHASES - offset) * 1000f).toLong()
+        at.dark = dark
+        at.density = density
+        return at
+    }
 }
 
 /**
  * The decoration of one season: a drawer per [Slot]. Every drawer is a pure function of the frame time and the slot's
  * size: particle positions come from seeded pseudo-random start values, so there is no per-particle state. Motifs are
- * drawn in a 100 × 100 unit box around their centre (see [motif]).
+ * drawn in a 100 × 100 unit box around their centre (see [motif] and [sprite]). Each drawer runs in two passes (see
+ * [Frame.still]): what does not move is drawn in the still pass only, what moves in the frame pass only.
  */
 abstract class Scene {
     /** How many different fly-bys the scene has; they are taken in turn. */
@@ -54,7 +82,7 @@ abstract class Scene {
 
     /**
      * The easter egg lying on a card dialog button: drawn upwards from the draw area's top edge; [variant] 0 for the
-     * main button (`Schließen` / `Anlegen`), 1 for `Löschen`.
+     * main button (Close / Create), 1 for Delete.
      */
     open fun DrawScope.buttonEgg(f: Frame, variant: Int) {}
 
@@ -141,8 +169,12 @@ inline fun forEachGap(layout: DecorationLayout, block: (index: Int, centre: Floa
     }
 }
 
+// Particles always move: they are drawn in the frame pass only, one circle or line each. Skia batches plain circles
+// and lines on the GPU, which the 2026-12-07 measurement found far cheaper than points with round caps.
+
 /** Falling snow over the whole draw area: [count] flakes of up to [radius] px, swaying as they fall. */
 fun DrawScope.snowfall(f: Frame, count: Int, salt: Int, color: Color, radius: Float, alpha: Float) {
+    if (f.still) return
     val w = size.width
     val h = size.height + radius * 4
     val s = f.s
@@ -157,6 +189,7 @@ fun DrawScope.snowfall(f: Frame, count: Int, salt: Int, color: Color, radius: Fl
 
 /** Twinkling stars of a winter night, still in place. */
 fun DrawScope.stars(f: Frame, count: Int, salt: Int, color: Color, radius: Float, alpha: Float) {
+    if (f.still) return
     val w = size.width
     val h = size.height
     val s = f.s
@@ -179,6 +212,7 @@ val CONFETTI_COLORS = listOf(
 
 /** Confetti drifting down and tumbling: short thick strokes whose length follows the tumble. */
 fun DrawScope.confetti(f: Frame, count: Int, salt: Int, piece: Float, alpha: Float) {
+    if (f.still) return
     val w = size.width
     val h = size.height + piece * 4
     val s = f.s
@@ -197,8 +231,9 @@ fun DrawScope.confetti(f: Frame, count: Int, salt: Int, piece: Float, alpha: Flo
     }
 }
 
-/** Hearts rising and swaying, fading towards the top. */
+/** Hearts rising and swaying, fading towards the top; one sprite each. */
 fun DrawScope.risingHearts(f: Frame, count: Int, salt: Int, color: Color, heart: Float, alpha: Float) {
+    if (f.still) return
     val w = size.width
     val h = size.height + heart * 2
     val s = f.s
@@ -208,15 +243,19 @@ fun DrawScope.risingHearts(f: Frame, count: Int, salt: Int, color: Color, heart:
         val y = h - wrap(rnd(i, salt + 3) * h + s * speed * f.density, h)
         val fade = (y / h).coerceIn(0f, 1f)
         val sz = heart * (0.5f + 0.5f * rnd(i, salt + 4))
-        motif(x, y, sz, rotation = sin(s + i) * 15f) { heartShape(color, alpha * fade) }
+        sprite(f, SPRITE_RISING_HEART, colorVariant(color), x, y, sz, rotation = sin(s + i) * 15f, alpha = alpha * fade) { heartShape(color) }
     }
 }
+
+/** A small number telling the colours of one motif apart in a sprite key. */
+fun colorVariant(color: Color): Int = ((color.value.toLong() ushr 32) and 0xFFF).toInt()
 
 /**
  * Fireworks now and then: one burst per [period] slot at most [bursts] at a time, each expanding and fading over
  * [life] ms, placed by the slot number.
  */
 fun DrawScope.fireworks(f: Frame, salt: Int, bursts: Int, radius: Float, alpha: Float, period: Long = 1600L, life: Long = 2400L) {
+    if (f.still) return
     val w = size.width
     val h = size.height
     val current = f.t / period
@@ -249,7 +288,8 @@ fun DrawScope.fireworks(f: Frame, salt: Int, bursts: Int, radius: Float, alpha: 
 
 /**
  * The garland: a fir swag sagging between hooks from [x0] to [x1] at [y], [thick] px strong, with twinkling lights
- * and baubles hanging at the low points.
+ * and baubles hanging at the low points. Swag and baubles never move and go into the still picture; the lights twinkle
+ * in the frame pass.
  */
 fun DrawScope.garland(f: Frame, x0: Float, x1: Float, y: Float, thick: Float, lights: Boolean, baubles: Boolean, salt: Int) {
     val span = thick * 9f
@@ -261,26 +301,27 @@ fun DrawScope.garland(f: Frame, x0: Float, x1: Float, y: Float, thick: Float, li
     val segments = 10
     for (c in 0 until count) {
         val start = x0 + c * step
-        var px = start
-        var py = y
-        for (k in 1..segments) {
-            val fr = k / segments.toFloat()
-            val nx = start + step * fr
-            val ny = y + sin(PI.toFloat() * fr) * sag
-            drawLine(dark, Offset(px, py), Offset(nx, ny), thick, StrokeCap.Round)
-            drawLine(light, Offset(px, py - thick * 0.15f), Offset(nx, ny - thick * 0.15f), thick * 0.45f, StrokeCap.Round)
-            px = nx
-            py = ny
-        }
-        if (baubles) {
-            val bx = start + step / 2
-            val by = y + sag + thick * 0.9f
-            val color = BAUBLE_COLORS[(c + salt) % BAUBLE_COLORS.size]
-            drawLine(Color(0xFFFFD54F), Offset(bx, y + sag), Offset(bx, by - thick * 0.6f), thick * 0.12f)
-            drawCircle(color, thick * 0.65f, Offset(bx, by))
-            drawCircle(Color.White, thick * 0.2f, Offset(bx - thick * 0.22f, by - thick * 0.22f), 0.7f)
-        }
-        if (lights) {
+        if (f.still) {
+            var px = start
+            var py = y
+            for (k in 1..segments) {
+                val fr = k / segments.toFloat()
+                val nx = start + step * fr
+                val ny = y + sin(PI.toFloat() * fr) * sag
+                drawLine(dark, Offset(px, py), Offset(nx, ny), thick, StrokeCap.Round)
+                drawLine(light, Offset(px, py - thick * 0.15f), Offset(nx, ny - thick * 0.15f), thick * 0.45f, StrokeCap.Round)
+                px = nx
+                py = ny
+            }
+            if (baubles) {
+                val bx = start + step / 2
+                val by = y + sag + thick * 0.9f
+                val color = BAUBLE_COLORS[(c + salt) % BAUBLE_COLORS.size]
+                drawLine(Color(0xFFFFD54F), Offset(bx, y + sag), Offset(bx, by - thick * 0.6f), thick * 0.12f)
+                drawCircle(color, thick * 0.65f, Offset(bx, by))
+                drawCircle(Color.White, thick * 0.2f, Offset(bx - thick * 0.22f, by - thick * 0.22f), 0.7f)
+            }
+        } else if (lights) {
             for (k in 1..3) {
                 val fr = k / 4f
                 val lx = start + step * fr
@@ -298,8 +339,9 @@ fun DrawScope.garland(f: Frame, x0: Float, x1: Float, y: Float, thick: Float, li
 val BAUBLE_COLORS = listOf(Color(0xFFD32F2F), Color(0xFFFFC107), Color(0xFF1976D2), Color(0xFFC0CA33), Color(0xFF8E24AA))
 val LIGHT_COLORS = listOf(Color(0xFFFFEB3B), Color(0xFFFF5252), Color(0xFF40C4FF), Color(0xFF69F0AE), Color(0xFFFFAB40))
 
-/** A wavy streamer hanging from [x], [y] down by [length] px, fluttering. */
+/** A wavy streamer hanging from [x], [y] down by [length] px, fluttering; frame pass only. */
 fun DrawScope.streamer(f: Frame, x: Float, y: Float, length: Float, width: Float, color: Color, i: Int) {
+    if (f.still) return
     val segments = 12
     var px = x
     var py = y
@@ -313,20 +355,35 @@ fun DrawScope.streamer(f: Frame, x: Float, y: Float, length: Float, width: Float
     }
 }
 
-/** A string of small motifs across [x0]..[x1] at [y], swinging gently, for lane heads. */
-inline fun DrawScope.motifChain(f: Frame, x0: Float, x1: Float, y: Float, size: Float, line: Color, salt: Int, drawOne: DrawScope.(Int) -> Unit) {
+/** How long the swing of a [motifChain] takes, in seconds. */
+const val CHAIN_PERIOD = (2 * PI / 1.5).toFloat()
+
+/** Band ids of [phaseBand]: the bunting, and chains (plus their salt). */
+const val BAND_BUNTING = 1
+const val BAND_CHAIN = 100
+
+/**
+ * A string of small motifs across [x0]..[x1] at [y], swinging gently, for lane heads: the string in the still picture,
+ * the swinging motifs as one cached band picture per phase ([phaseBand]; [salt] tells the bands apart).
+ */
+inline fun DrawScope.motifChain(f: Frame, x0: Float, x1: Float, y: Float, size: Float, line: Color, salt: Int, crossinline drawOne: DrawScope.(Int) -> Unit) {
     val step = size * 2.2f
     val count = ((x1 - x0) / step).toInt()
     if (count <= 0) return
     val sag = size * 0.35f
     val width = x1 - x0
-    drawLine(line, Offset(x0, y), Offset(x0 + width / 2, y + sag), size * 0.08f + 0.5f)
-    drawLine(line, Offset(x0 + width / 2, y + sag), Offset(x1, y), size * 0.08f + 0.5f)
-    for (k in 0 until count) {
-        val fr = (k + 0.5f) / count
-        val x = x0 + width * fr
-        val yy = y + sag * (1f - abs(fr * 2f - 1f)) + size * 0.45f
-        motif(x, yy, size, rotation = sin(f.s * 1.5f + k + salt) * 8f) { drawOne(k + salt) }
+    if (f.still) {
+        drawLine(line, Offset(x0, y), Offset(x0 + width / 2, y + sag), size * 0.08f + 0.5f)
+        drawLine(line, Offset(x0 + width / 2, y + sag), Offset(x1, y), size * 0.08f + 0.5f)
+        return
+    }
+    phaseBand(f, BAND_CHAIN + salt, CHAIN_PERIOD) { at ->
+        for (k in 0 until count) {
+            val fr = (k + 0.5f) / count
+            val x = x0 + width * fr
+            val yy = y + sag * (1f - abs(fr * 2f - 1f)) + size * 0.45f
+            motif(x, yy, size, rotation = sin(at.s * 1.5f + k + salt) * 8f) { drawOne(k + salt) }
+        }
     }
 }
 
@@ -345,7 +402,7 @@ inline fun DrawScope.flyAcross(f: Frame, progress: Float, scaleOfHeight: Float =
 
 /** Motifs in a row through the header's [free] space, each [size] px, bobbing slightly; [drawOne] gets the index. */
 inline fun DrawScope.freeSpaceRow(f: Frame, free: Rect, size: Float, drawOne: DrawScope.(Int, Float, Float) -> Unit) {
-    if (free.width < size) return
+    if (f.still || free.width < size) return
     val step = size * 1.35f
     val count = (free.width / step).toInt().coerceAtLeast(1)
     val used = count * step

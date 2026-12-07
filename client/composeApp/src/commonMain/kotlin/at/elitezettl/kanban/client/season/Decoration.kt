@@ -1,10 +1,10 @@
 package at.elitezettl.kanban.client.season
 
-import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -15,23 +15,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.Dp
-
-/** About 30 frames a second: calm enough for the wall screen, smooth enough for snow. */
-private const val FRAME_MILLIS = 33L
+import androidx.compose.ui.unit.toIntSize
+import androidx.compose.ui.unit.toSize
 
 /** How much later the board's fly-bys start than the header's. */
 private const val BOARD_FLY_BY_OFFSET_MILLIS = 75_000L
@@ -79,7 +77,7 @@ val LocalDecoration = staticCompositionLocalOf<DecorationState?> { null }
 
 /**
  * The decoration for [season] (none for `null`) in the current theme. While it is shown and the browser does not ask
- * for reduced motion, a frame loop advances its time about 30 times a second; without a season no loop runs.
+ * for reduced motion, a frame loop advances its time 30 times a second ([paceFrames]); without a season no loop runs.
  */
 @Composable
 fun rememberDecoration(season: Season?): DecorationState? {
@@ -91,15 +89,9 @@ fun rememberDecoration(season: Season?): DecorationState? {
     if (!reduced) {
         LaunchedEffect(clock) {
             var start = -1L
-            var last = -FRAME_MILLIS
-            while (true) {
-                withInfiniteAnimationFrameMillis { now ->
-                    if (start < 0) start = now - clock.longValue
-                    if (now - last >= FRAME_MILLIS) {
-                        last = now
-                        clock.longValue = now - start
-                    }
-                }
+            paceFrames(checkNotNull(coroutineContext[MonotonicFrameClock])) { now ->
+                if (start < 0) start = now - clock.longValue
+                clock.longValue = now - start
             }
         }
     }
@@ -162,7 +154,21 @@ fun DecorationSlot(slot: Slot, modifier: Modifier, edge: Dp = Dp.Hairline, lane:
                     else -> Modifier
                 },
             )
-            .drawBehind { decoration.draw(this, slot, edge.toPx(), lane) },
+            .drawWithCache {
+                // The cache block reads only size, density and the layout state the slot's drawers read, never the
+                // frame time: the still picture is drawn again on a resize, a theme or layout change, not per frame
+                val edgePx = edge.toPx()
+                val sz = size.toIntSize()
+                val cache = SlotCache(
+                    renderPicture(sz.width, sz.height, this, layoutDirection) {
+                        decoration.draw(this, slot, edgePx, lane, still = true, cache = null)
+                    },
+                )
+                onDrawBehind {
+                    cache.still?.let { drawImage(it) }
+                    decoration.draw(this, slot, edgePx, lane, still = false, cache = cache)
+                }
+            },
     )
 }
 
@@ -214,9 +220,16 @@ private fun DrawScope.dialogEdges(scene: Scene, f: Frame, band: Float, edge: Flo
     }
 }
 
-private fun DecorationState.draw(scope: DrawScope, slot: Slot, edge: Float, lane: Int) {
+/**
+ * Draws [slot]: with [still] true the parts that do not move (drawn once into the slot's still picture; the time is
+ * not read, so frames never invalidate it), otherwise the moving parts of the current frame, with [cache]
+ * holding the slot's band pictures.
+ */
+private fun DecorationState.draw(scope: DrawScope, slot: Slot, edge: Float, lane: Int, still: Boolean, cache: SlotCache?) {
     val f = frame
-    f.t = time
+    f.still = still
+    f.slot = cache
+    f.t = if (still) 0L else time
     f.dark = dark
     f.density = scope.density
     with(scene) {
@@ -243,7 +256,7 @@ private fun DecorationState.draw(scope: DrawScope, slot: Slot, edge: Float, lane
                 }
                 scope.inset(0f, 0f, 0f, scope.size.height - band) {
                     if (slot == Slot.DIALOG_BACK) {
-                        drawRect(tint.header)
+                        if (still) drawRect(tint.header)
                         clipRect(left = free.left) { scene.run { headerBack(f, free) } }
                     } else {
                         clipRect(bottom = size.height + edge * 0.25f) { scene.run { headerOver(f) } }
@@ -259,13 +272,13 @@ private fun DecorationState.draw(scope: DrawScope, slot: Slot, edge: Float, lane
                     scope.inset(0f, scope.size.height - height, 0f, 0f) { scene.run { dialogStage(f) } }
                 }
             }
-            Slot.BOARD_OVER -> if (moving) {
+            Slot.BOARD_OVER -> if (moving && !still) {
                 boardScheduler.update(f.t)
                 if (boardScheduler.active) scene.run { scope.boardFlyBy(f, boardScheduler.index, boardScheduler.progress) }
             }
             Slot.HEADER_OVER -> {
                 scope.headerOver(f)
-                if (moving) {
+                if (moving && !still) {
                     scheduler.update(f.t)
                     if (scheduler.active) scope.flyBy(f, scheduler.index, scheduler.progress)
                 }
