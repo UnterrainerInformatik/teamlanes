@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,6 +105,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -138,6 +141,7 @@ import at.elitezettl.kanban.client.markdown.insertLink
 import at.elitezettl.kanban.client.markdown.markdownInlineContent
 import at.elitezettl.kanban.client.markdown.markdownStyle
 import at.elitezettl.kanban.client.markdown.rememberMarkdown
+import at.elitezettl.kanban.client.markdown.sourceOffset
 import at.elitezettl.kanban.client.markdown.toggleBullet
 import at.elitezettl.kanban.client.markdown.toggleCheckbox
 import at.elitezettl.kanban.client.markdown.toggleCheckboxItem
@@ -228,14 +232,21 @@ data class PriorityFields(val parked: Boolean, val high: Boolean, val due: DueFi
     }
 }
 
-/** How the last autosave of an opened card went; with the pending state it makes the status left of the buttons. */
+/** How the last autosave of an opened card went; with the pending state it makes the status in the button row. */
 private enum class SaveStatus { NONE, SAVED, FAILED }
 
 /** Pause after the last keystroke before the text of an opened card is saved. */
 private const val TEXT_SAVE_DELAY_MS = 1_000L
 
-/** Narrower than a text button's default 12 dp, so the save status fits beside the buttons at phone width. */
+/** Narrower than a text button's default 12 dp, so the buttons fit in one row at phone width. */
 private val DELETE_BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+
+/** Narrower than an outlined button's default 24 dp, for the same reason; tighter still in a narrow dialog. */
+private val FINISH_BUTTON_PADDING = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+private val FINISH_BUTTON_PADDING_NARROW = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+
+/** `Schließen` in a narrow dialog: narrower than a button's default 24 dp, so it does not wrap at phone width. */
+private val CLOSE_BUTTON_PADDING_NARROW = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 
 /**
  * Wakes the autosave loop of an opened card. Conflated, so the loop always saves the newest draft once, however many
@@ -253,7 +264,8 @@ private class SaveTriggers {
 
 /**
  * Create or edit a card: the text (first line is the title; an opened card shows it rendered as Markdown until the
- * user clicks it or types, then the text field with a toolbar above it for bold, italics, lists, checkboxes, links and
+ * user clicks it (the cursor lands at the clicked place, in a new last line for a click below the text, see
+ * [EditStart]) or types, then the text field with a toolbar above it for bold, italics, lists, checkboxes, links and
  * highlights, the colours in a menu, and `Vorschau`, which switches back to the rendered draft, as does a tap anywhere
  * in the dialog outside the text field and the toolbar, while the tapped element still does its own thing; the user
  * can switch both ways as often as they like), the due date (as days from today or as a date), the checkbox `Liegt noch rum`, the
@@ -268,10 +280,12 @@ private class SaveTriggers {
  * A new card is sent once with `Anlegen` through [onCreate] and closes on [Outcome.Ok]; `Abbrechen` discards it. An
  * opened card saves itself through [onUpdate], one save at a time against the card as last saved: the text one second
  * after the last keystroke and at once on switching to the rendered view, checkboxes, priority, `Liegt noch rum` and
- * the person at once, the due date when its field loses the focus. The status (`Speichert …`,
- * `Gespeichert`, `Nicht gespeichert`) stands at the left end of the button row, `Löschen` and `Schließen` at the right. Closing (`Schließen`,
- * `Esc`, `Ctrl+Enter`, a tap next to the dialog) first saves what is pending and stays open when an entry is invalid
- * or the save failed. Validation errors of a `400` appear at their field; the rest of the change is saved without the
+ * the person at once, the due date when its field loses the focus. The button row holds `Erledigt` at the left end,
+ * then the status (`Speichert …`, `Gespeichert`, `Nicht gespeichert`), then `Löschen` and `Schließen` at the right.
+ * Closing (`Schließen`, `Esc`, `Ctrl+Enter`, a tap next to the dialog) first saves what is pending and stays open when
+ * an entry is invalid or the save failed. `Erledigt` does the same and then finishes the card through [onFinish]
+ * before closing; without confirmation, the board's notice offers `Rückgängig`; if the finish fails the dialog stays
+ * open. Validation errors of a `400` appear at their field; the rest of the change is saved without the
  * rejected field until it is edited. `Löschen` asks first and drops what is pending.
  * Keys, wherever the focus is in the dialog: `Ctrl+Enter` creates or closes, `Esc` cancels or closes, `Ctrl+Entf`
  * asks to delete (opened card only); in the confirmation `Enter` deletes and `Esc` goes back; with the highlight menu
@@ -287,12 +301,14 @@ fun CardDialog(
     onCreate: suspend (text: String, assignee: String?, dueDate: String?, priority: String) -> Outcome,
     onUpdate: suspend (saved: CardDto, draft: CardDraft) -> SaveResult,
     onDelete: suspend (CardDto) -> Outcome,
+    onFinish: suspend (CardDto) -> Outcome,
     onClose: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val texts = strings
     val currentOnUpdate by rememberUpdatedState(onUpdate)
     val currentOnClose by rememberUpdatedState(onClose)
+    val currentOnFinish by rememberUpdatedState(onFinish)
     val card = (mode as? CardDialogMode.Edit)?.card
     // The cursor starts at the end of the text, nothing selected
     var textValue by remember { mutableStateOf(TextFieldValue(card?.text ?: "", TextRange(card?.text?.length ?: 0))) }
@@ -319,13 +335,13 @@ fun CardDialog(
     }
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var general by remember { mutableStateOf<String?>(null) }
-    // Only while the card is being created or deleted; autosave never blocks the dialog
+    // Only while the card is being created, finished or deleted; autosave never blocks the dialog
     var busy by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     // Autosave of an opened card: the card as last saved (the baseline of the next save), the due date field as last
     // left (the save sends this, not what is being typed), the fields the server rejected (left out until edited), the
-    // loop's state and the close or delete waiting for it
+    // loop's state and the close, finish or delete waiting for it
     var saved by remember { mutableStateOf(card) }
     var committedDue by remember { mutableStateOf(fields.due) }
     var rejected by remember { mutableStateOf(emptySet<String>()) }
@@ -333,12 +349,15 @@ fun CardDialog(
     var saving by remember { mutableStateOf(false) }
     var inFlight by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
+    // Set with closing when the close is `Erledigt`: once the save went through, the card is finished, then closed
+    var finishing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val triggers = remember { SaveTriggers() }
     // The current view: the text field (true) or the rendered draft (false). A new card starts in the text field, an
     // opened one rendered; a click or typing switches to the text field, `Vorschau` or a tap outside the text field and
     // the toolbar back to the rendered view.
     var editing by remember { mutableStateOf(card == null) }
+    val cursorOnFocus = remember { CursorOnFocus() }
     // The highlight menu does not take the focus, so the dialog's key handler closes it on Esc
     var highlightMenuOpen by remember { mutableStateOf(false) }
     // Set when a tap outside closes the highlight menu; that tap only closes the menu and does not switch the view
@@ -419,6 +438,22 @@ fun CardDialog(
     // The autosave loop of an opened card: one save at a time, always the newest draft against the card as last
     // saved. Text waits for a pause in typing; the delete confirmation holds the save, and a confirmed delete drops
     // it. A close waits for the loop and only closes once nothing is pending and nothing failed.
+
+    /** The end of the close path for `Erledigt`: finishes the card as last saved and closes on success. */
+    fun finishAndClose() {
+        val opened = card ?: return
+        busy = true
+        scope.launch {
+            if (currentOnFinish(saved ?: opened) == Outcome.Ok) {
+                currentOnClose()
+            } else {
+                closing = false
+                finishing = false
+            }
+            busy = false
+        }
+    }
+
     if (card != null) {
         LaunchedEffect(Unit) {
             for (signal in triggers.channel) {
@@ -465,9 +500,13 @@ fun CardDialog(
                 saving = false
                 if (closing) {
                     when {
-                        invalid() || saveStatus == SaveStatus.FAILED -> closing = false
+                        invalid() || saveStatus == SaveStatus.FAILED -> {
+                            closing = false
+                            finishing = false
+                        }
                         // Changed while the save ran: save that too, then close
                         pending() && draftAgainst(saved ?: card) != draft -> triggers.send(immediate = true)
+                        finishing -> finishAndClose()
                         else -> currentOnClose()
                     }
                 }
@@ -483,15 +522,23 @@ fun CardDialog(
         }
         commitDueDate()
         if (!saving && !pending() && !invalid() && saveStatus != SaveStatus.FAILED) {
-            onClose()
+            if (finishing) finishAndClose() else onClose()
         } else {
             closing = true
             triggers.send(immediate = true)
         }
     }
 
+    /** `Erledigt`: the close path, but with the card finished before the dialog closes. */
+    fun finish() {
+        if (card == null) return
+        finishing = true
+        close()
+    }
+
     fun startEditing(value: TextFieldValue) {
         textValue = value
+        cursorOnFocus.selection = value.selection
         editing = true
     }
 
@@ -513,6 +560,13 @@ fun CardDialog(
 
     /** A change of the text field's value, typed ([typing]) or from a toolbar button. */
     fun changeText(value: TextFieldValue, typing: Boolean) {
+        val placed = cursorOnFocus.selection
+        cursorOnFocus.selection = null
+        if (placed != null && value.text == textValue.text && value.selection != placed) {
+            // The text field's own cursor on gaining the focus; keep the one placed from the click
+            textValue = textValue.copy(selection = placed)
+            return
+        }
         if (value.text != textValue.text) {
             rejected = rejected - "text"
             requestSave(immediate = false)
@@ -735,7 +789,7 @@ fun CardDialog(
                     textFocused = it
                     if (it) focusMemory.last = textFocus
                 },
-                onStartEditing = { startEditing(TextFieldValue(textValue.text, TextRange(textValue.text.length))) },
+                onStartEditing = { start -> startEditing(editStartValue(textValue.text, start)) },
                 onToggle = toggle,
             )
         }
@@ -869,6 +923,7 @@ fun CardDialog(
                     },
                     enabled = !busy,
                     onDelete = { confirmingDelete = true },
+                    onFinish = ::finish,
                     onClose = ::close,
                     onCancel = onClose,
                     onCreate = ::create,
@@ -1012,7 +1067,8 @@ private fun BoxScope.ScrollbarGutter(state: ScrollState, width: Dp, area: Scroll
 /**
  * The card text: the toolbar and the text field while [editing], the rendered draft otherwise. With [fill] it takes
  * the whole height it gets (the left column of the two-column dialog) and scrolls inside; without, the text field
- * grows to 20 lines and the rendered text to 440 dp.
+ * grows to 20 lines and the rendered text to 440 dp. A click on the rendered text calls [onStartEditing] with where
+ * the cursor goes.
  */
 @Composable
 private fun CardTextPart(
@@ -1034,7 +1090,7 @@ private fun CardTextPart(
     onPreview: () -> Unit,
     onTextChange: (TextFieldValue) -> Unit,
     onTextFocus: (Boolean) -> Unit,
-    onStartEditing: () -> Unit,
+    onStartEditing: (EditStart) -> Unit,
     onToggle: (Int) -> Unit,
 ) {
     Column(
@@ -1177,8 +1233,11 @@ private fun CardFieldsPart(
 }
 
 /**
- * The full-width row at the bottom of the dialog: for an opened [card] the save [status] at the left end, `Löschen`
- * and `Schließen` at the right; for a new card `Abbrechen` and `Anlegen`.
+ * The full-width row at the bottom of the dialog: for an opened [card] `Erledigt` at the left end, the save [status]
+ * in the space after it, `Löschen` and `Schließen` at the right; for a new card `Abbrechen` and `Anlegen`. Narrower
+ * than [STATUS_INLINE_MIN_WIDTH] the status stands in its own line above the buttons and the buttons get less padding,
+ * so all three fit in one row at phone width; the line keeps its height while empty, so the buttons do not jump when
+ * the status appears.
  */
 @Composable
 private fun CardDialogButtons(
@@ -1186,40 +1245,70 @@ private fun CardDialogButtons(
     status: String?,
     enabled: Boolean,
     onDelete: () -> Unit,
+    onFinish: () -> Unit,
     onClose: () -> Unit,
     onCancel: () -> Unit,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (card != null) {
-            // The status takes the space the buttons leave and wraps there, so the buttons are never squeezed.
-            Box(Modifier.weight(1f)) {
-                status?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (it == strings.saveFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    val statusText = @Composable {
+        status?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (it == strings.saveFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val statusInline = maxWidth >= STATUS_INLINE_MIN_WIDTH
+        Column(Modifier.fillMaxWidth()) {
+            if (card != null && !statusInline) {
+                Box(Modifier.fillMaxWidth().heightIn(min = STATUS_LINE_HEIGHT).padding(bottom = 8.dp)) { statusText() }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (statusInline) 8.dp else 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (card != null) {
+                    // Outlined, so it does not compete with `Schließen`; the space keeps it away from `Löschen`
+                    OutlinedButton(
+                        onClick = onFinish,
+                        enabled = enabled,
+                        contentPadding = if (statusInline) FINISH_BUTTON_PADDING else FINISH_BUTTON_PADDING_NARROW,
+                    ) {
+                        Text(strings.dropDone)
+                    }
+                    // Inline the status takes the space the buttons leave and wraps there
+                    Box(Modifier.weight(1f)) { if (statusInline) statusText() }
+                    SeasonalEgg(variant = 1) {
+                        TextButton(onClick = onDelete, enabled = enabled, contentPadding = DELETE_BUTTON_PADDING) {
+                            Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    SeasonalEgg {
+                        Button(
+                            onClick = onClose,
+                            enabled = enabled,
+                            contentPadding = if (statusInline) ButtonDefaults.ContentPadding else CLOSE_BUTTON_PADDING_NARROW,
+                        ) { Text(strings.close) }
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onCancel, enabled = enabled) { Text(strings.cancel) }
+                    SeasonalEgg { Button(onClick = onCreate, enabled = enabled) { Text(strings.create) } }
                 }
             }
-            SeasonalEgg(variant = 1) {
-                TextButton(onClick = onDelete, enabled = enabled, contentPadding = DELETE_BUTTON_PADDING) {
-                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
-                }
-            }
-            SeasonalEgg { Button(onClick = onClose, enabled = enabled) { Text(strings.close) } }
-        } else {
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onCancel, enabled = enabled) { Text(strings.cancel) }
-            SeasonalEgg { Button(onClick = onCreate, enabled = enabled) { Text(strings.create) } }
         }
     }
 }
+
+/** Narrowest button row with the save status between `Erledigt` and `Löschen`; checked at phone width in German. */
+private val STATUS_INLINE_MIN_WIDTH = 440.dp
+
+/** Height of the status line above the buttons in a narrow dialog, one line of `bodySmall`. */
+private val STATUS_LINE_HEIGHT = 16.dp
 
 /**
  * Keys that never type a character. On Compose/Wasm some of them report the DOM `keyCode` as their code point, which
@@ -1248,12 +1337,82 @@ fun typedChar(key: Key, codePoint: Int, ctrl: Boolean, alt: Boolean, meta: Boole
     return char.takeUnless { it.isISOControl() || it.isSurrogate() }
 }
 
+/** Where the cursor goes when a click on the rendered text switches to the text field. */
+sealed interface EditStart {
+    /** At [offset] in the raw text. */
+    data class At(val offset: Int) : EditStart
+
+    /** In a new empty line at the end of the text (a click below the rendered text). */
+    data object NewLineAtEnd : EditStart
+
+    /** At the end of the text (an activation without a pointer). */
+    data object End : EditStart
+}
+
+/**
+ * The text field's value when editing starts at [start] in [text], nothing selected. For [EditStart.NewLineAtEnd] a
+ * line break is appended unless [text] is empty or already ends with one; the autosave compares the trimmed text, so
+ * that line break alone is no change.
+ */
+fun editStartValue(text: String, start: EditStart): TextFieldValue = when (start) {
+    is EditStart.At -> TextFieldValue(text, TextRange(start.offset.coerceIn(0, text.length)))
+    EditStart.End -> TextFieldValue(text, TextRange(text.length))
+    EditStart.NewLineAtEnd -> {
+        val value = if (text.isEmpty() || text.endsWith('\n')) text else text + '\n'
+        TextFieldValue(value, TextRange(value.length))
+    }
+}
+
+/**
+ * The press of the click on the rendered text, against the frame and the text layout. [watcher] records the position
+ * of every press before the frame's children see it and never consumes it; it forgets the press once the gesture ended,
+ * after the click was handled, so a later activation by keyboard finds none.
+ */
+private class PressTracker {
+    var frame: LayoutCoordinates? = null
+    var text: LayoutCoordinates? = null
+    var layout: TextLayoutResult? = null
+    private var position: Offset? = null
+
+    val watcher = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            position = down.position
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Final)
+            } while (event.changes.any { it.pressed })
+            position = null
+        }
+    }
+
+    /** Where the click that is being handled puts the cursor; [toSource] maps an offset in the rendered text. */
+    fun resolve(toSource: (Int) -> Int): EditStart {
+        val pressed = position ?: return EditStart.End
+        val frame = frame?.takeIf { it.isAttached } ?: return EditStart.End
+        val text = text?.takeIf { it.isAttached } ?: return EditStart.End
+        val layout = layout ?: return EditStart.End
+        val local = text.localPositionOf(frame, pressed)
+        if (local.y >= layout.size.height) return EditStart.NewLineAtEnd
+        return EditStart.At(toSource(layout.getOffsetForPosition(local)))
+    }
+}
+
+/**
+ * The cursor placed when a click on the rendered text switched to the text field. On gaining the focus the text field
+ * of Compose for Web reports a cursor of its own (the end of the text, or shifted by the colour emoji before it); the
+ * first change that only moves the cursor is replaced by this one, so the browser's input gets it too.
+ */
+private class CursorOnFocus {
+    var selection: TextRange? = null
+}
+
 /** Title line of the rendered text: like a card title, a step above the text. */
 private val RENDERED_TITLE = SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 1.15.em)
 
 /**
  * The card's text (the current draft) rendered as Markdown, in a frame like the text field's. A click outside a checkbox or a
- * link calls [onEdit]; a checkbox passes its source line to [onToggle]; links open in a new tab. With [fill] the frame
+ * link calls [onEdit] with where the cursor goes (see [EditStart]): the matching place in [text] for a click on the
+ * text, a new last line for a click below it, the end for an activation without a pointer (keyboard); a checkbox passes its source line to [onToggle]; links open in a new tab. With [fill] the frame
  * takes the height [modifier] gives it (at least 112 dp) and, on a device with a mouse, has a scrollbar in a gutter
  * beside it, outside the clickable frame; without, it grows from 112 to 440 dp and has none.
  */
@@ -1263,7 +1422,7 @@ private fun RenderedCardText(
     error: String?,
     fill: Boolean,
     tapExclusions: TapExclusions,
-    onEdit: () -> Unit,
+    onEdit: (EditStart) -> Unit,
     onToggle: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1273,6 +1432,7 @@ private fun RenderedCardText(
     val shape = RoundedCornerShape(4.dp)
     val scroll = rememberScrollState()
     val gutter = if (fill && hasFinePointer()) SCROLLBAR_GUTTER else 0.dp
+    val press = remember { PressTracker() }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(strings.fieldText, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         Box(if (fill) Modifier.weight(1f) else Modifier) {
@@ -1283,7 +1443,11 @@ private fun RenderedCardText(
                     .then(if (fill) Modifier.fillMaxHeight().heightIn(min = 112.dp) else Modifier.heightIn(min = 112.dp, max = 440.dp))
                     .clip(shape)
                     .border(1.dp, if (error != null) colors.error else colors.outline, shape)
-                    .clickable(onClickLabel = strings.editText, onClick = onEdit)
+                    .onGloballyPositioned { press.frame = it }
+                    .then(press.watcher)
+                    .clickable(onClickLabel = strings.editText) {
+                        onEdit(press.resolve { offset -> sourceOffset(text, rendered.text.text, offset, titleLine) })
+                    }
                     .verticalScroll(scroll)
                     .padding(16.dp),
             ) {
@@ -1291,6 +1455,8 @@ private fun RenderedCardText(
                     rendered.text,
                     style = MaterialTheme.typography.bodyLarge,
                     inlineContent = markdownInlineContent(rendered.placeholders, onToggle, seasonal = true),
+                    onTextLayout = { press.layout = it },
+                    modifier = Modifier.onGloballyPositioned { press.text = it },
                 )
             }
             ScrollbarGutter(scroll, gutter, ScrollArea.RENDERED_TEXT, tapExclusions)

@@ -452,7 +452,8 @@ team board.
   the cards shown). `+ Spalte` stands after the last lane (on the phone in the filter row) and opens a name dialog
   (`Name, z. B. Heute`; the field has the focus, `Enter` saves). A taken or empty name is shown in the dialog.
 - **Cards:** drag and drop (mouse and touch) between and within the lanes calls `POST /api/me/cards/{id}/place`;
-  dropping on `Erledigt` in the drop bar finishes the card as on the team board. A click opens the card dialog.
+  dropping on `Erledigt` in the drop bar finishes the card as on the team board. A click opens the card dialog, whose
+  `Erledigt` button finishes it too. Either way the notice offers `Rückgängig`, as on the team board.
 - **Filter:** `Alle Boards` or one of `boards` from the snapshot; the choice goes into the address
   (`/me?board=elektrik`, `Router.setPersonalFilter`, `replaceState`), so a reload keeps it.
 - **Label on the team board:** each card of a team board shows its assignee's personal lane (`personalLane`) as a
@@ -706,8 +707,20 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
 - **Board:** checkboxes and links are drawn but inert; a click opens the card, a long press drags. Kiosk: nothing reacts.
 - **Opened card:** shown rendered. A checkbox click toggles `- [ ]` / `- [x]` in the draft and is saved at once (see
   "Autosave of an opened card"; for a new card it goes out with `Anlegen`); a link opens in a new tab. A click
-  elsewhere on the text, or typing a character with a fine pointer, switches to the text field (raw text, cursor at
-  the end). Keys that type no character (`Pos1`, `Ende`, `Bild auf` / `Bild ab`, arrows, `Einfg`, `Entf`, `F1`–`F12`,
+  elsewhere on the text switches to the text field (raw text) with the cursor at the clicked place: `PressTracker` in
+  `CardDialog.kt` records the press position (pointer input on the `Initial` pass, not consumed, forgotten after the
+  gesture's `Final` pass), `getOffsetForPosition` of the text layout gives the rendered offset, and `sourceOffset`
+  (`markdown/SourceOffset.kt`) maps it back: same source line (one rendered line per source line), bullets,
+  checkboxes, indents and a numbered item's number to the start of the item's text (`contentStart`), otherwise a
+  forward match of the rendered characters in the source line, so the cursor lands right in front of the clicked
+  character, behind hidden markers (`**`, `==🔴`, `[`, escapes); right of a line's end → end of the source line; code
+  block lines column by column. A click below the last line appends a line break (unless the text is empty or already
+  ends with one) and puts the cursor into that new last line; it is not an undo step, and since the autosave compares
+  the trimmed text it saves nothing on its own. On gaining the focus, the text field of Compose for Web reports a
+  cursor of its own (the end of the text, or shifted by one per colour emoji before the cursor, which
+  `EmojiBlockTransformation` shows as one character); `CursorOnFocus` replaces the first change that only moves the
+  cursor after the switch with the placed one, so the browser's input gets it too. Activating the text by keyboard (`Enter`) or typing a character with
+  a fine pointer puts the cursor at the end (the character appended). Keys that type no character (`Pos1`, `Ende`, `Bild auf` / `Bild ab`, arrows, `Einfg`, `Entf`, `F1`–`F12`,
   lock and modifier keys, `Tab`, `Enter`, `Backspace`) are ignored there: Compose/Wasm reports the DOM `keyCode` of
   some of them as a printable code point (`Ende` would type `#`), so `typedChar` rejects them by `Key`
   (`NON_PRINTING_KEYS`) before looking at the code point. `Vorschau` in the toolbar switches back to the rendered view of the current draft, as often as wanted;
@@ -824,7 +837,7 @@ chromium --kiosk --force-device-scale-factor=1.5 'https://kanban.example.com/cms
 | Edit | tap or click a card; the full text, extended by writing on, due date, priority, person | `PATCH /api/cards/{id}` (due date, priority and `assignee` only when changed) |
 | Delete | `Löschen` in the card dialog, with confirmation | `DELETE /api/cards/{id}` |
 | Move | drag onto a lane position | `POST /api/cards/{id}/move` with `assignee`, `position` in the view and the open `board` |
-| Finish | drag onto `Erledigt`, `Rückgängig` in the snackbar | `POST …/done`, undo `POST …/reopen` |
+| Finish | drag onto `Erledigt` or `Erledigt` in the card dialog, `Rückgängig` in the snackbar | `POST …/done`, undo `POST …/reopen` |
 | Assign to anyone | drag onto `Zuweisen`, pick from `Offen` + `GET /api/lanes` | `POST …/move` without position |
 
 Drag and drop is own gesture code, not the HTML5 drag and drop API (which ignores touch and gives no control over
@@ -943,17 +956,27 @@ Autosave of an opened card (a new card instead has `Anlegen` and `Abbrechen` and
 - **After a save** the due date field shows the saved card's value in its mode (for example the server's fresh deadline after
   emptying the due date or unchecking `Liegt noch rum`), unless the field has the focus or was changed after that save
   was sent; the text field always keeps what was typed.
-- **Status** at the left end of the button row, apart from the buttons at the right: `Speichert …` while a save is pending or running, `Gespeichert` after
+- **Status** in the button row between `Erledigt` at the left end and the buttons at the right: `Speichert …` while a save is pending or running, `Gespeichert` after
   the last one succeeded, `Nicht gespeichert` (error colour) after a failure or while an entry is invalid, nothing
   before the first change. The whole row is one full-width `Row` at the bottom of the dialog, across both columns in the
-  two-column layout: the status takes the width the buttons leave, so `Schließen` does not wrap at phone width, and `Löschen`
-  has 8 dp padding. A new card's row is laid out the same way, with `Abbrechen` and `Anlegen`.
-- **Buttons:** `Löschen` and `Schließen`; no `Speichern`, no `Abbrechen`. A slip in the text is undone with
+  two-column layout: the status takes the width the buttons leave; `Löschen` has 8 dp and `Erledigt` 16 dp
+  horizontal padding. Below 440 dp of row width (`BoxWithConstraints`, a phone) the status stands in its own line
+  above the buttons, 16 dp high even while empty so the buttons do not jump, and the buttons get tighter padding
+  (`Erledigt` 8 dp, `Schließen` 12 dp, 4 dp gaps), so all three fit in one row at 360 px in every language. A new card's row is laid out the same way, with `Abbrechen` and `Anlegen`.
+- **Buttons:** `Erledigt` (outlined) at the left end, `Löschen` and `Schließen` at the right; no `Speichern`, no
+  `Abbrechen`. A slip in the text is undone with
   `Rückgängig` / `Ctrl+Z` (see "Undo and redo"); other fields are fixed by changing them again.
   `Schließen`, `Esc`, `Ctrl+Enter` and a tap next to the dialog all call `close()`: it commits the due date,
   sends what is pending, waits for a running save and then closes. With an invalid entry (hint at the field) or a
   failed save (notice, for example `Server nicht erreichbar`) the dialog stays open with the draft; closing again
   retries.
+- **Finish** (`Erledigt`) runs the close path with a `finishing` flag: it commits the due date, sends what is
+  pending and waits for a running save; where `close()` would close, it calls `onFinish` (`BoardStore.finish`,
+  `POST /api/cards/{id}/done`) with the card as last saved, disables the buttons meanwhile and closes on success.
+  The board's snackbar then offers `Rückgängig`, as after the drop on the done target; there is no confirmation. An
+  invalid entry or a failed save keeps the dialog open as for `Schließen`, and the card stays open; a failed finish
+  (for example a `409` because someone else finished it) shows the board's notice and leaves the dialog open. Team
+  board and `/me` share the dialog, so both have the button; a new card's dialog does not. No keyboard shortcut.
 - **Delete** drops pending changes and waits for a `PATCH` already on its way, so only the `DELETE` follows.
 
 Keyboard: a new card's dialog puts the focus into the text; `Zuweisen an` opens the picker with the focus in the

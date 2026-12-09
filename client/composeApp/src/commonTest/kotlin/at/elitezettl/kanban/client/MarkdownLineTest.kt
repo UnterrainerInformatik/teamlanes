@@ -5,6 +5,7 @@ import at.elitezettl.kanban.client.markdown.HighlightColor
 import at.elitezettl.kanban.client.markdown.MarkdownLine
 import at.elitezettl.kanban.client.markdown.Span
 import at.elitezettl.kanban.client.markdown.codeBlockLines
+import at.elitezettl.kanban.client.markdown.contentStart
 import at.elitezettl.kanban.client.markdown.highlightEmojiAt
 import at.elitezettl.kanban.client.markdown.parseMarkdownLine
 import kotlin.test.Test
@@ -256,5 +257,22 @@ class MarkdownLineTest {
     fun titleIsNeverAFence() {
         assertEquals(setOf(1, 2, 3), codeBlockLines(listOf("```", "```", "x", "```"), firstLine = 1))
         assertEquals(emptySet(), codeBlockLines(listOf("Titel", "``` bash", "x", "```"), firstLine = 1))
+    }
+
+    @Test
+    fun contentStartSkipsTheBlockMarker() {
+        assertEquals(0, contentStart("Drucker tauschen"))
+        assertEquals(0, contentStart("#Hashtag"))
+        assertEquals(0, contentStart("1.5 Liter"))
+        assertEquals(0, contentStart("-Minus"))
+        assertEquals(2, contentStart("# Titel"))
+        assertEquals(4, contentStart("### Titel"))
+        assertEquals(2, contentStart("- Kabel"))
+        assertEquals(6, contentStart("- [ ] Toner"))
+        assertEquals(6, contentStart("* [x] Toner"))
+        assertEquals(5, contentStart("- [ ]"))
+        assertEquals(4, contentStart("  - Kabel"))
+        assertEquals(3, contentStart("2. Stock"))
+        assertEquals(5, contentStart("\t10. Stock"))
     }
 }

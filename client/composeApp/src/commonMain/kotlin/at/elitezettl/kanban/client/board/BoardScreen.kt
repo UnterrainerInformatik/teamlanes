@@ -245,6 +245,7 @@ fun BoardScreen(
             onCreate = { text, assignee, dueDate, priority -> store.create(text, assignee, dueDate, priority) },
             onUpdate = { saved, draft -> store.update(saved, draft) },
             onDelete = { store.delete(it) },
+            onFinish = { store.finish(it) },
             onClose = { dialog = null },
         )
     }

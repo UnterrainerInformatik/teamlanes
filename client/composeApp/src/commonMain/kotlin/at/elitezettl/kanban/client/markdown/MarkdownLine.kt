@@ -97,6 +97,15 @@ fun parseMarkdownLine(line: String): MarkdownLine {
 }
 
 /**
+ * The offset in [line] where its inline text starts, after the heading, list (with checkbox) or numbered marker that
+ * [parseMarkdownLine] drops; 0 for a plain line.
+ */
+fun contentStart(line: String): Int {
+    val match = HEADING.find(line) ?: LIST_ITEM.find(line) ?: NUMBERED_ITEM.find(line) ?: return 0
+    return match.range.last + 1
+}
+
+/**
  * A code fence: three backticks, optionally a language word, trailing blanks. The server skips checklist items inside
  * code blocks with the same rule (`CODE_FENCE` in `CardRules.java`); when one of them changes, change the other too.
  */

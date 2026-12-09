@@ -21,8 +21,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -156,7 +158,18 @@ fun PersonalBoardScreen(
     LaunchedEffect(shown, openCardId) {
         readMarker.toMark(shown, openCardId)?.let(store::markRead)
     }
-    LaunchedEffect(store) { store.notices.collect { snackbar.showSnackbar(it.text) } }
+    // A finished card (drop on `Erledigt` or `Erledigt` in the card dialog) offers `Rückgängig`, as on the team board
+    val noticeTexts by rememberUpdatedState(strings)
+    LaunchedEffect(store) {
+        store.notices.collect { notice ->
+            val result = snackbar.showSnackbar(
+                message = notice.text,
+                actionLabel = if (notice.undoCardId != null) noticeTexts.undo else null,
+                duration = if (notice.undoCardId != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) notice.undoCardId?.let { store.reopen(it) }
+        }
+    }
     LaunchedEffect(personal) { personal.notices.collect { snackbar.showSnackbar(it.text) } }
 
     val ownName = me?.displayName ?: me?.username ?: ""
@@ -268,6 +281,7 @@ fun PersonalBoardScreen(
             onCreate = { text, assignee, dueDate, priority -> store.create(text, assignee, dueDate, priority) },
             onUpdate = { saved, draft -> store.update(saved, draft) },
             onDelete = { store.delete(it) },
+            onFinish = { store.finish(it) },
             onClose = { dialog = null },
         )
     }

@@ -1,13 +1,16 @@
 package at.elitezettl.kanban.client
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import at.elitezettl.kanban.client.api.LaneDto
 import at.elitezettl.kanban.client.api.LaneKind
 import at.elitezettl.kanban.client.cards.CardDialogLayout
 import at.elitezettl.kanban.client.cards.DueField
+import at.elitezettl.kanban.client.cards.EditStart
 import at.elitezettl.kanban.client.cards.PriorityFields
 import at.elitezettl.kanban.client.cards.cardDialogLayout
+import at.elitezettl.kanban.client.cards.editStartValue
 import at.elitezettl.kanban.client.cards.filterPeople
 import at.elitezettl.kanban.client.cards.quickPicks
 import at.elitezettl.kanban.client.cards.typedChar
@@ -171,5 +174,23 @@ class CardDialogTest {
         for ((key, codePoint) in keys) {
             assertNull(typedChar(key, codePoint, ctrl = false, alt = false, meta = false), "$key")
         }
+    }
+
+    @Test
+    fun editingStartsWhereClicked() {
+        val text = "Drucker tauschen\n- [ ] Toner"
+        assertEquals(TextRange(19), editStartValue(text, EditStart.At(19)).selection)
+        assertEquals(TextRange(text.length), editStartValue(text, EditStart.At(99)).selection)
+        assertEquals(TextRange(text.length), editStartValue(text, EditStart.End).selection)
+        assertEquals(text, editStartValue(text, EditStart.End).text)
+    }
+
+    @Test
+    fun clickBelowTheTextAddsAnEmptyLastLine() {
+        val below = editStartValue("Drucker tauschen\n- [ ] Toner", EditStart.NewLineAtEnd)
+        assertEquals("Drucker tauschen\n- [ ] Toner\n", below.text)
+        assertEquals(TextRange(below.text.length), below.selection)
+        assertEquals("Drucker\n", editStartValue("Drucker\n", EditStart.NewLineAtEnd).text)
+        assertEquals("", editStartValue("", EditStart.NewLineAtEnd).text)
     }
 }
