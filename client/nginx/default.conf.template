@@ -55,6 +55,15 @@ server {
         try_files $uri =404;
     }
 
+    # Fonts of composeResources (fixed names): typed as font/ttf, which nginx's mime.types lacks, so gzip_types takes
+    # them (the emoji font is 5 MB); revalidated on every load, a cached copy costs only a 304
+    location ~* "\.ttf$" {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "no-cache" always;
+        types { font/ttf ttf; }
+        try_files $uri =404;
+    }
+
     # Files with fixed names (composeApp.js, styles.css, resources): revalidate on every load
     location ~* "\.(js|wasm|css|svg|map|txt)$" {
         include /etc/nginx/conf.d/headers.inc;

@@ -113,6 +113,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -134,10 +135,13 @@ import at.elitezettl.kanban.client.dueSupportingLine
 import at.elitezettl.kanban.client.formatDueInput
 import at.elitezettl.kanban.client.localDateTime
 import at.elitezettl.kanban.client.localToday
+import at.elitezettl.kanban.client.markdown.CARD_ICONS
 import at.elitezettl.kanban.client.markdown.EmojiBlockTransformation
 import at.elitezettl.kanban.client.markdown.HighlightColor
+import at.elitezettl.kanban.client.markdown.LocalIconFonts
 import at.elitezettl.kanban.client.markdown.applyHighlight
 import at.elitezettl.kanban.client.markdown.insertLink
+import at.elitezettl.kanban.client.markdown.insertText
 import at.elitezettl.kanban.client.markdown.markdownInlineContent
 import at.elitezettl.kanban.client.markdown.markdownStyle
 import at.elitezettl.kanban.client.markdown.rememberMarkdown
@@ -266,7 +270,7 @@ private class SaveTriggers {
  * Create or edit a card: the text (first line is the title; an opened card shows it rendered as Markdown until the
  * user clicks it (the cursor lands at the clicked place, in a new last line for a click below the text, see
  * [EditStart]) or types, then the text field with a toolbar above it for bold, italics, lists, checkboxes, links and
- * highlights, the colours in a menu, and `Vorschau`, which switches back to the rendered draft, as does a tap anywhere
+ * highlights, the colours in a menu, icons from a menu ([CARD_ICONS]), and `Vorschau`, which switches back to the rendered draft, as does a tap anywhere
  * in the dialog outside the text field and the toolbar, while the tapped element still does its own thing; the user
  * can switch both ways as often as they like), the due date (as days from today or as a date), the checkbox `Liegt noch rum`, the
  * switch `Hohe Priorität` and the person, chosen with a quick-pick button for the busiest people or through the person
@@ -288,8 +292,8 @@ private class SaveTriggers {
  * open. Validation errors of a `400` appear at their field; the rest of the change is saved without the
  * rejected field until it is edited. `Löschen` asks first and drops what is pending.
  * Keys, wherever the focus is in the dialog: `Ctrl+Enter` creates or closes, `Esc` cancels or closes, `Ctrl+Entf`
- * asks to delete (opened card only); in the confirmation `Enter` deletes and `Esc` goes back; with the highlight menu
- * open `Esc` only closes the menu; `Ctrl+Z` undoes and `Ctrl+Y` or `Ctrl+Shift+Z` redoes a change of the card text
+ * asks to delete (opened card only); in the confirmation `Enter` deletes and `Esc` goes back; with the highlight or
+ * icon menu open `Esc` only closes the menu; `Ctrl+Z` undoes and `Ctrl+Y` or `Ctrl+Shift+Z` redoes a change of the card text
  * (see [TextHistory]), in the text field and in the rendered view, not in the due date field. Ignored
  * while the card is being created or deleted and while picking a person.
  */
@@ -358,10 +362,11 @@ fun CardDialog(
     // the toolbar back to the rendered view.
     var editing by remember { mutableStateOf(card == null) }
     val cursorOnFocus = remember { CursorOnFocus() }
-    // The highlight menu does not take the focus, so the dialog's key handler closes it on Esc
-    var highlightMenuOpen by remember { mutableStateOf(false) }
-    // Set when a tap outside closes the highlight menu; that tap only closes the menu and does not switch the view
-    var highlightMenuDismissed by remember { mutableStateOf(false) }
+    // The toolbar menu that is open (highlight colours or icons); it does not take the focus, so the dialog's key
+    // handler closes it on Esc
+    var openMenu by remember { mutableStateOf<ToolbarMenu?>(null) }
+    // Set when a tap outside closes a toolbar menu; that tap only closes the menu and does not switch the view
+    var menuDismissed by remember { mutableStateOf(false) }
     val tapExclusions = remember { TapExclusions() }
     // A tap into one of these fields switches to the rendered view and leaves the focus there
     var dueDateFocused by remember { mutableStateOf(false) }
@@ -598,7 +603,7 @@ fun CardDialog(
 
     /** Back to the rendered view; an opened card saves its text right away. */
     fun showRendered() {
-        highlightMenuOpen = false
+        openMenu = null
         editing = false
         requestSave(immediate = true)
     }
@@ -646,8 +651,8 @@ fun CardDialog(
 
     fun onDialogKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
-        if (highlightMenuOpen && event.key == Key.Escape) {
-            highlightMenuOpen = false
+        if (openMenu != null && event.key == Key.Escape) {
+            openMenu = null
             return true
         }
         val ctrl = event.isCtrlPressed || event.isMetaPressed
@@ -690,14 +695,14 @@ fun CardDialog(
 
     // Watches every tap in the dialog before its children see it and never consumes it, so the tapped element still
     // does its own thing. A tap (up without moving beyond the touch slop) outside the text field, the toolbar and the
-    // scrollbar switches to the rendered view; ignored while the card is being created or deleted and while the highlight menu is open or the tap
-    // closed it. Decided by the press position, so a selection drag out of the text field never switches.
+    // scrollbar switches to the rendered view; ignored while the card is being created or deleted and while a toolbar menu is open or the tap closed
+    // it. Decided by the press position, so a selection drag out of the text field never switches.
     val switchOnTapOutside = Modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val secondaryButton = down.type == PointerType.Mouse && !currentEvent.buttons.isPrimaryPressed
-            val menuInvolved = highlightMenuOpen || highlightMenuDismissed
-            highlightMenuDismissed = false
+            val menuInvolved = openMenu != null || menuDismissed
+            menuDismissed = false
             var tap = editing && !busy && !menuInvolved && !secondaryButton && !tapExclusions.covers(down.position)
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -763,7 +768,7 @@ fun CardDialog(
                 enabled = !busy,
                 canUndo = historyRevision.let { history.canUndo },
                 canRedo = historyRevision.let { history.canRedo },
-                highlightMenuOpen = highlightMenuOpen,
+                openMenu = openMenu,
                 textFocus = textFocus,
                 tapExclusions = tapExclusions,
                 onUndo = {
@@ -774,10 +779,10 @@ fun CardDialog(
                     redo()
                     textFocus.requestFocus()
                 },
-                onHighlightMenu = { highlightMenuOpen = it },
-                onHighlightMenuDismissed = {
-                    highlightMenuOpen = false
-                    highlightMenuDismissed = true
+                onMenu = { openMenu = it },
+                onMenuDismissed = {
+                    openMenu = null
+                    menuDismissed = true
                 },
                 onFormat = { edit ->
                     changeText(edit(textValue), typing = false)
@@ -1079,13 +1084,13 @@ private fun CardTextPart(
     enabled: Boolean,
     canUndo: Boolean,
     canRedo: Boolean,
-    highlightMenuOpen: Boolean,
+    openMenu: ToolbarMenu?,
     textFocus: FocusRequester,
     tapExclusions: TapExclusions,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
-    onHighlightMenu: (Boolean) -> Unit,
-    onHighlightMenuDismissed: () -> Unit,
+    onMenu: (ToolbarMenu?) -> Unit,
+    onMenuDismissed: () -> Unit,
     onFormat: ((TextFieldValue) -> TextFieldValue) -> Unit,
     onPreview: () -> Unit,
     onTextChange: (TextFieldValue) -> Unit,
@@ -1104,14 +1109,15 @@ private fun CardTextPart(
                 canRedo = canRedo,
                 onUndo = onUndo,
                 onRedo = onRedo,
-                highlightMenuOpen = highlightMenuOpen,
-                onHighlightMenu = onHighlightMenu,
-                onHighlightMenuDismissed = onHighlightMenuDismissed,
+                openMenu = openMenu,
+                onMenu = onMenu,
+                onMenuDismissed = onMenuDismissed,
                 onEdit = onFormat,
                 onPreview = onPreview,
                 modifier = Modifier.onGloballyPositioned { tapExclusions.toolbar = it.boundsInWindow() },
             )
             val palette = LocalHighlightPalette.current
+            val iconFonts = LocalIconFonts.current
             OutlinedTextField(
                 value = value,
                 onValueChange = onTextChange,
@@ -1120,7 +1126,7 @@ private fun CardTextPart(
                 maxLines = if (fill) Int.MAX_VALUE else 20,
                 isError = error != null,
                 supportingText = { Text(error ?: "${value.text.length} / $MAX_CARD_TEXT_LENGTH") },
-                visualTransformation = remember(palette) { EmojiBlockTransformation(palette) },
+                visualTransformation = remember(palette, iconFonts) { EmojiBlockTransformation(palette, iconFonts) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (fill) Modifier.weight(1f) else Modifier)
@@ -1467,10 +1473,10 @@ private fun RenderedCardText(
 
 /**
  * The buttons above the text field: first, set apart, undo and redo ([onUndo], [onRedo], disabled without [canUndo] or
- * [canRedo]), then bold, italic, bullet list, checkbox, link and highlight, each with a tooltip, and set apart at the
- * end `Vorschau`, which calls [onPreview]. [onEdit] gets the edit to apply to the text field's value.
- * The highlight button opens the colour menu through [onHighlightMenu]; a tap outside the menu closes it through
- * [onHighlightMenuDismissed]. Neither the buttons nor the menu take the focus, so the text keeps its cursor and
+ * [canRedo]), then bold, italic, bullet list, checkbox, link, highlight and icon, each with a tooltip, and set apart
+ * at the end `Vorschau`, which calls [onPreview]. [onEdit] gets the edit to apply to the text field's value.
+ * The highlight and icon buttons open their menu ([openMenu]) through [onMenu]; a tap outside the menu closes it
+ * through [onMenuDismissed]. Neither the buttons nor the menus take the focus, so the text keeps its cursor and
  * selection.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1481,9 +1487,9 @@ private fun EditorToolbar(
     canRedo: Boolean,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
-    highlightMenuOpen: Boolean,
-    onHighlightMenu: (Boolean) -> Unit,
-    onHighlightMenuDismissed: () -> Unit,
+    openMenu: ToolbarMenu?,
+    onMenu: (ToolbarMenu?) -> Unit,
+    onMenuDismissed: () -> Unit,
     onEdit: ((TextFieldValue) -> TextFieldValue) -> Unit,
     onPreview: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1499,15 +1505,28 @@ private fun EditorToolbar(
         ToolbarButton(Icons.CheckBox, strings.formatCheckbox, enabled) { onEdit(::toggleCheckboxItem) }
         ToolbarButton(Icons.Link, strings.formatLink, enabled) { onEdit(::insertLink) }
         Box {
-            ToolbarButton(Icons.InkHighlighter, strings.formatHighlight, enabled) { onHighlightMenu(true) }
+            ToolbarButton(Icons.InkHighlighter, strings.formatHighlight, enabled) { onMenu(ToolbarMenu.HIGHLIGHT) }
             DropdownMenu(
-                expanded = highlightMenuOpen && enabled,
-                onDismissRequest = onHighlightMenuDismissed,
+                expanded = openMenu == ToolbarMenu.HIGHLIGHT && enabled,
+                onDismissRequest = onMenuDismissed,
                 properties = PopupProperties(focusable = false),
             ) {
                 HighlightCircles(Modifier.padding(horizontal = 12.dp)) { color ->
-                    onHighlightMenu(false)
+                    onMenu(null)
                     onEdit { applyHighlight(it, color) }
+                }
+            }
+        }
+        Box {
+            ToolbarButton(Icons.Mood, strings.formatIcon, enabled) { onMenu(ToolbarMenu.ICON) }
+            DropdownMenu(
+                expanded = openMenu == ToolbarMenu.ICON && enabled,
+                onDismissRequest = onMenuDismissed,
+                properties = PopupProperties(focusable = false),
+            ) {
+                IconGrid(Modifier.padding(horizontal = 8.dp)) { icon ->
+                    onMenu(null)
+                    onEdit { insertText(it, icon) }
                 }
             }
         }
@@ -1568,6 +1587,39 @@ private fun HighlightCircles(modifier: Modifier, onPick: (HighlightColor) -> Uni
         }
     }
 }
+
+/** The menus of the editor toolbar; at most one is open. */
+private enum class ToolbarMenu { HIGHLIGHT, ICON }
+
+/**
+ * [CARD_ICONS] in rows of [ICONS_PER_ROW], drawn as in the card text (in the emoji font once loaded, so `⚠️` is in
+ * colour too); the cells never take the focus.
+ */
+@Composable
+private fun IconGrid(modifier: Modifier, onPick: (String) -> Unit) {
+    val emojiFont = LocalIconFonts.current?.emoji
+    Column(modifier) {
+        CARD_ICONS.chunked(ICONS_PER_ROW).forEach { row ->
+            Row {
+                row.forEach { icon ->
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .focusProperties { canFocus = false }
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { onPick(icon) }
+                            .semantics { contentDescription = icon },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(icon, fontSize = 22.sp, fontFamily = emojiFont)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val ICONS_PER_ROW = 9
 
 private fun Key.isEnter() = this == Key.Enter || this == Key.NumPadEnter
 

@@ -175,6 +175,7 @@ object StringsUk : Strings {
     override val formatCheckbox = "Прапорець"
     override val formatLink = "Посилання"
     override val formatHighlight = "Виділити"
+    override val formatIcon = "Значок"
     override val formatPreview = "Попередній перегляд"
     override val createdAt = "·"
 

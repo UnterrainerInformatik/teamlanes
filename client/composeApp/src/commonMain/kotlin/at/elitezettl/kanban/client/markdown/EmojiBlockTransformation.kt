@@ -11,10 +11,14 @@ import androidx.compose.ui.unit.em
 import at.elitezettl.kanban.client.theme.HighlightPalette
 
 /**
- * Shows each colour emoji of the text field as a small block in its highlight colour, since the bundled font has no
- * emoji. The block is one character, so the cursor moves over it in one step; the text itself keeps the emoji.
+ * Shows each colour emoji of the text field as a small block in its highlight colour, as in a highlight it stands for
+ * the colour. The block is one character, so the cursor moves over it in one step; the text itself keeps the emoji.
+ * Other emoji and symbols get the [iconFonts] once they are loaded (see [withIconFonts]).
  */
-class EmojiBlockTransformation(private val palette: HighlightPalette) : VisualTransformation {
+class EmojiBlockTransformation(
+    private val palette: HighlightPalette,
+    private val iconFonts: IconFonts? = null,
+) : VisualTransformation {
 
     override fun filter(text: AnnotatedString): TransformedText {
         val source = text.text
@@ -37,13 +41,14 @@ class EmojiBlockTransformation(private val palette: HighlightPalette) : VisualTr
             }
             append(text.subSequence(copiedUntil, source.length))
         }
-        if (blocks.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
-        return TransformedText(shown, BlockMapping(blocks))
+        if (blocks.isEmpty()) return TransformedText(withIconFonts(text, iconFonts), OffsetMapping.Identity)
+        return TransformedText(withIconFonts(shown, iconFonts), BlockMapping(blocks))
     }
 
-    override fun equals(other: Any?) = other is EmojiBlockTransformation && other.palette == palette
+    override fun equals(other: Any?) =
+        other is EmojiBlockTransformation && other.palette == palette && other.iconFonts == iconFonts
 
-    override fun hashCode() = palette.hashCode()
+    override fun hashCode() = 31 * palette.hashCode() + iconFonts.hashCode()
 
     private class Block(val original: Int, val length: Int, val transformed: Int)
 

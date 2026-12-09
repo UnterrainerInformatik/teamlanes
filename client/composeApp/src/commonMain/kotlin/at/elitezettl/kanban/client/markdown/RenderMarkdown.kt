@@ -48,7 +48,8 @@ import org.jetbrains.compose.resources.Font
  * Colours and switches of the Markdown renderer. [maxHeadingScale] caps headings relative to the base text (on a
  * board card no heading is larger than the title). With [interactiveLinks] links carry a [LinkAnnotation.Url] and open
  * on click; without, they only look like links, so a click goes to whatever holds the text. Inline code and code blocks
- * are drawn in [codeFont] on [codeBackground], at [CODE_SCALE] of the surrounding text.
+ * are drawn in [codeFont] on [codeBackground], at [CODE_SCALE] of the surrounding text. Emoji and symbols are drawn in
+ * the [iconFonts] once they are loaded (see [withIconFonts]).
  */
 @Immutable
 data class MarkdownStyle(
@@ -59,6 +60,7 @@ data class MarkdownStyle(
     val interactiveLinks: Boolean = false,
     val codeFont: FontFamily = FontFamily.Monospace,
     val codeBackground: Color = Color.Unspecified,
+    val iconFonts: IconFonts? = null,
 )
 
 /** Size of code relative to the surrounding text, so the monospace font's larger x-height does not stand out. */
@@ -135,7 +137,7 @@ fun renderMarkdown(
             lineStyle?.let { addStyle(it, lineStart, length) }
         }
     }
-    return RenderedMarkdown(rendered, placeholders)
+    return RenderedMarkdown(withIconFonts(rendered, style.iconFonts), placeholders)
 }
 
 /** The hidden text behind a placeholder; Latin-1, so no font fallback is ever needed. */
@@ -179,6 +181,7 @@ fun markdownStyle(maxHeadingScale: Float = HEADING_SCALES.first(), interactiveLi
         interactiveLinks = interactiveLinks,
         codeFont = codeFont,
         codeBackground = LocalBoardColors.current.codeBackground,
+        iconFonts = LocalIconFonts.current,
     )
 }
 

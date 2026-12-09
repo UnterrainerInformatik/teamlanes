@@ -165,6 +165,7 @@ object StringsDe : Strings {
     override val formatCheckbox = "Checkbox"
     override val formatLink = "Link"
     override val formatHighlight = "Hervorheben"
+    override val formatIcon = "Icon"
     override val formatPreview = "Vorschau"
     override val createdAt = "am"
 

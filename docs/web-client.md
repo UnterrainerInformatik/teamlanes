@@ -703,6 +703,28 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
   ligatures, so `->` or `!=` are drawn as written. Licence: SIL Open Font License 1.1, text in
   `composeResources/font/OFL.txt` next to the font. Until the font has loaded, code is drawn in the fallback font
   and reflows once.
+- **Icons (emoji and symbols):** card texts may hold emoji and Unicode symbols (✅ ⚠️ 📞 ➜ ★); they are stored as
+  typed. The client bundles Noto Color Emoji 2.057 in its COLRv1 build (`composeResources/font/NotoColorEmoji.ttf`,
+  5.0 MB, 2.9 MB gzip on the wire) and a subset of Noto Sans Symbols 2 (`NotoSansSymbols2-Regular.ttf`, 0.49 MB,
+  0.2 MB gzip; without the 364 characters the emoji font also has),
+  both SIL OFL 1.1 (`OFL-NotoColorEmoji.txt`, `OFL-NotoSansSymbols2.txt` next to them). `LoadIconFonts` in
+  `FallbackFonts.kt` registers them as fallback fonts 1.5 s after the first screen (the start gate waits only for the
+  small Cyrillic fonts) and tries again every minute after a failed download. Until then icons are boxes; afterwards
+  they turn into icons without a reload, in tiles, kiosk, `/me`, done view, the opened card and the text field. Emoji are drawn in colour, composite ones
+  (skin tone, ZWJ sequences, flags) as one icon; symbols that are not emoji (➜ ★) in the text colour. Characters that
+  are emoji with text presentation by default (⚠ ☎ ✔) are always colour emoji: with both fonts having them, Skia's
+  fallback picked either one depending on the line, hence the subset. The 8 highlight emoji keep their meaning after
+  `==` and are drawn as emoji anywhere else. The font fallback alone is not enough: the default font has a few emoji
+  as black symbols (`⚠`), so Skia never falls back for them whatever `U+FE0F` says, and in the production build text
+  laid out before the fonts were registered keeps its boxes, and inside a span of the emoji font a missing glyph does
+  not fall back to Symbols 2. So once loaded, both fonts are provided as `LocalIconFonts` (`IconFonts`, with the code
+  points of Symbols 2 read from its `cmap` by `fontCoverage` in `markdown/FontCoverage.kt`), and `withIconFonts`
+  (`markdown/IconFonts.kt`, tested in `IconFontsTest` and `FontCoverageTest`) puts them as spans on every run of emoji
+  and symbols (U+2300–23FF, U+2600–27BF, U+2B00–2BFF, U+1F000–1FAFF, anything followed by `U+FE0F`, joiners, keycaps,
+  tags): Symbols 2 on the code points it has (➜ ★), the emoji font on the rest. That happens in `renderMarkdown`
+  (through `MarkdownStyle.iconFonts`) and in `EmojiBlockTransformation` for the text field. The new spans change the
+  text, so Compose lays it out again. Card text in plain `Text` outside these (notices) relies on the fallback alone. UI texts (`Strings`) still use no emoji, as the fonts come
+  late.
 - The card limits (title 2, details 3, compact 2 lines) and the `…` rule count rendered lines and visible characters.
 - **Board:** checkboxes and links are drawn but inert; a click opens the card, a long press drags. Kiosk: nothing reacts.
 - **Opened card:** shown rendered. A checkbox click toggles `- [ ]` / `- [x]` in the draft and is saved at once (see
@@ -744,10 +766,10 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
   focus on pointer up) and focuses the dialog only if the due date field does not have it.
 - **Toolbar while editing:** above the text field (not on the rendered text) 40 dp icon buttons with a tooltip and
   a screen reader name: first `Rückgängig` and `Wiederholen` (see "Undo and redo" below), set apart by a 12 dp
-  spacer, then `Fett`, `Kursiv`, `Liste`, `Checkbox`, `Link`, `Hervorheben`, and set apart by a spacer at
+  spacer, then `Fett`, `Kursiv`, `Liste`, `Checkbox`, `Link`, `Hervorheben`, `Icon`, and set apart by a spacer at
   the end of the row `Vorschau` (eye icon; icons from Material Symbols in `theme/Icons.kt`). None of them takes the
   focus (`focusProperties { canFocus = false }`), so they act on the text field's cursor and selection, and the focus
-  goes back to the field after each formatting click. `Vorschau` closes the highlight menu and switches to the
+  goes back to the field after each formatting click. `Vorschau` closes an open menu and switches to the
   rendered view. All are disabled while the card is being created or deleted, not during an autosave;
   `Rückgängig` / `Wiederholen` also while there is nothing to undo / redo.
 
@@ -760,7 +782,7 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
 
   A selection ending right at the start of a line does not touch that line. Bold, italic and links are not removed
   by a second click. The edits are pure `TextFieldValue` functions in `MarkdownEditing.kt` (`wrapInline`,
-  `toggleBullet`, `toggleCheckboxItem`, `insertLink`, `applyHighlight`, next to `toggleCheckbox` of the rendered
+  `toggleBullet`, `toggleCheckboxItem`, `insertLink`, `applyHighlight`, `insertText`, next to `toggleCheckbox` of the rendered
   view), unit-tested in `MarkdownEditingTest`.
 - **Highlight menu:** `Hervorheben` opens a `DropdownMenu` with 8 drawn circles (`theme/HighlightColors.kt`, light
   and dark tints, none like the overdue orange), named by their colour. With a selection a colour wraps it as
@@ -768,6 +790,13 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
   not focusable (`PopupProperties(focusable = false)`), so the text field keeps its caret and a phone keyboard stays
   open; it closes on a pick, on a click outside and on `Esc`, which the dialog's key handler catches first so it
   closes only the menu.
+- **Icon menu:** `Icon` (smiley icon) opens a `DropdownMenu` of the same kind with a 9 × 8 grid of `CARD_ICONS`
+  (`markdown/CardIcons.kt`), one theme per row: office and IT work (✅ ❌ ⚠️ ❗ ❓ ℹ️ ⭐ 🔥 💡, 📞 📧 💻 🖥️ 🖨️ 📱 🔑 🔒 🔧,
+  📦 🚚 📅 ⏰ ⏳ 📌 📎 📝 📄, 💶 👤 👥 🏢 🚗 ➡️ 🎉 🎂 ❤️), faces (😀 😃 😄 😁 😆 😅 😂 🤣 😊, 😉 😏 😋 😛 😜 😎 🤔 😬 😢),
+  hands (👍 👎 👌 ✌️ 🤞 👏 🙌 💪 🙏) and people (👋 🤝 ✋ 👊 🤦 🤷 💃 🕺 🥳); no highlight emoji, checked in
+  `CardIconsTest`. A pick inserts the icon at the cursor or over the selection, cursor after it (`insertText`), as one undo step; the focus stays in the field. One state
+  (`ToolbarMenu`) says which of the two menus is open, so `Esc`, a click outside and `Vorschau` treat both alike.
+  Icons can also be typed with the system's emoji keyboard.
 - **Undo and redo:** the dialog keeps one history of the card text, with cursor and selection, from opening until
   closing (`cards/TextHistory.kt`, pure, unit-tested in `TextHistoryTest`). Steps are: a run of typing, deleting and
   pasting with less than one second between the changes (the autosave pause); each formatting or colour button; each
@@ -1032,7 +1061,9 @@ flowchart LR
   the same version, so the image rebuilt for a backend-only push keeps it; any changed file gives a new one. The kiosk
   reloads on a change (see Kiosk mode). The dev server does not serve it.
 - Caching: content-hashed `.wasm` files are cached for a year; `index.html`, `version.json` and
-  fixed-name files are `no-cache`. gzip for Wasm, JS, CSS, JSON and SVG. Unknown paths serve `index.html` (also
+  fixed-name files are `no-cache` (a cached copy costs a `304`). gzip for Wasm, JS, CSS, JSON, SVG and the fonts
+  (`.ttf` gets its own `location` with `types { font/ttf ttf; }`, as nginx's `mime.types` has no `ttf` and would send
+  `application/octet-stream`, which `gzip_types` does not match). Unknown paths serve `index.html` (also
   `/?code=…&state=…`), except under `/help/`, where they are a `404`.
 - Headers: a strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, `connect-src 'self'` plus `KANBAN_AUTH_ORIGIN`), `nosniff`, no
   referrer. The refresh token in `localStorage` is why the CSP matters; card text is rendered as plain text only.

@@ -122,6 +122,16 @@ fun toggleCheckboxItem(value: TextFieldValue): TextFieldValue {
     }
 }
 
+/** What picking an icon does: [inserted] replaces the selection (or goes in at the cursor), the cursor after it. */
+fun insertText(value: TextFieldValue, inserted: String): TextFieldValue {
+    val text = value.text
+    val selection = value.selection
+    return TextFieldValue(
+        text.substring(0, selection.min) + inserted + text.substring(selection.max),
+        TextRange(selection.min + inserted.length),
+    )
+}
+
 private val LINK_ADDRESS = Regex("""^(https://|http://|mailto:)""")
 
 /**

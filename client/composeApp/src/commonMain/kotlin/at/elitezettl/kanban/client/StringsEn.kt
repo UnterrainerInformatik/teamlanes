@@ -163,6 +163,7 @@ object StringsEn : Strings {
     override val formatCheckbox = "Checkbox"
     override val formatLink = "Link"
     override val formatHighlight = "Highlight"
+    override val formatIcon = "Icon"
     override val formatPreview = "Preview"
     override val createdAt = "on"
 

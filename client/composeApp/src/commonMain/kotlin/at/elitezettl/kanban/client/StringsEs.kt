@@ -164,6 +164,7 @@ object StringsEs : Strings {
     override val formatCheckbox = "Casilla"
     override val formatLink = "Enlace"
     override val formatHighlight = "Resaltar"
+    override val formatIcon = "Icono"
     override val formatPreview = "Vista previa"
     override val createdAt = "el"
 

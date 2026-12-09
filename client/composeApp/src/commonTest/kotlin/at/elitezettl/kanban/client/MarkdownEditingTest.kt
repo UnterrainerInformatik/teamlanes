@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import at.elitezettl.kanban.client.markdown.HighlightColor
 import at.elitezettl.kanban.client.markdown.applyHighlight
 import at.elitezettl.kanban.client.markdown.insertLink
+import at.elitezettl.kanban.client.markdown.insertText
 import at.elitezettl.kanban.client.markdown.toggleBullet
 import at.elitezettl.kanban.client.markdown.toggleCheckbox
 import at.elitezettl.kanban.client.markdown.toggleCheckboxItem
@@ -205,5 +206,28 @@ class MarkdownEditingTest {
         val result = insertLink(TextFieldValue("Siehe ", TextRange(6)))
         assertEquals("Siehe [](https://)", result.text)
         assertEquals(TextRange(7), result.selection)
+    }
+
+    @Test
+    fun insertAnIconAtTheCursor() {
+        val result = insertText(TextFieldValue("Rückruf an Anna", TextRange(0)), "📞")
+        assertEquals("📞Rückruf an Anna", result.text)
+        assertEquals(TextRange("📞".length), result.selection)
+    }
+
+    @Test
+    fun iconReplacesTheSelection() {
+        val result = insertText(TextFieldValue("Drucker OK", TextRange(10, 8)), "✅")
+        assertEquals("Drucker ✅", result.text)
+        assertEquals(TextRange(9), result.selection)
+    }
+
+    @Test
+    fun compositeIconPutsTheCursorAfterAllItsCodePoints() {
+        val icon = "👩‍💻"
+        val result = insertText(TextFieldValue("Team  da", TextRange(5)), icon)
+        assertEquals("Team 👩‍💻 da", result.text)
+        assertEquals(TextRange(5 + icon.length), result.selection)
+        assertEquals(" da", result.text.substring(result.selection.start))
     }
 }

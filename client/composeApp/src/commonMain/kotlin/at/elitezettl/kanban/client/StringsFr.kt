@@ -165,6 +165,7 @@ object StringsFr : Strings {
     override val formatCheckbox = "Case à cocher"
     override val formatLink = "Lien"
     override val formatHighlight = "Surligner"
+    override val formatIcon = "Icône"
     override val formatPreview = "Aperçu"
     override val createdAt = "le"
 

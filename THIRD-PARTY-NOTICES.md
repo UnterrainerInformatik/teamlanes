@@ -27,6 +27,24 @@ Licensed under the SIL Open Font License, Version 1.1; the full text is
 Licensed under the SIL Open Font License, Version 1.1; the full text is
 [OFL-NotoSans.txt](client/composeApp/src/commonMain/composeResources/font/OFL-NotoSans.txt) next to the fonts.
 
+## Noto Color Emoji
+
+`client/composeApp/src/commonMain/composeResources/font/NotoColorEmoji.ttf` is
+[Noto Color Emoji](https://github.com/googlefonts/noto-emoji) (COLRv1 build), Copyright 2022 Google Inc.
+
+Licensed under the SIL Open Font License, Version 1.1; the full text is
+[OFL-NotoColorEmoji.txt](client/composeApp/src/commonMain/composeResources/font/OFL-NotoColorEmoji.txt) next to the
+font.
+
+## Noto Sans Symbols 2
+
+`client/composeApp/src/commonMain/composeResources/font/NotoSansSymbols2-Regular.ttf` is a subset of
+[Noto Sans Symbols 2](https://github.com/notofonts/symbols), Copyright 2022 The Noto Project Authors.
+
+Licensed under the SIL Open Font License, Version 1.1; the full text is
+[OFL-NotoSansSymbols2.txt](client/composeApp/src/commonMain/composeResources/font/OFL-NotoSansSymbols2.txt) next to
+the font.
+
 ## Build wrappers
 
 `mvnw`, `mvnw.cmd` and `.mvn/wrapper/` are the [Maven Wrapper](https://maven.apache.org/wrapper/);

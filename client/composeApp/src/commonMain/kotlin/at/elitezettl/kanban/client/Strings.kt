@@ -8,9 +8,10 @@ import at.elitezettl.kanban.client.season.Season
 /**
  * Every text of the user interface, one implementation per [Language] ([StringsEn], [StringsDe], [StringsFr],
  * [StringsIt], [StringsEs], [StringsUk]), so a missing translation does not compile. German is the reference wording
- * of the specs. Only characters the bundled fonts can draw (Latin-1 plus – … „ “ « », and Cyrillic with ’ and № from
- * the preloaded Noto Sans subset, see `WithFallbackFonts`), otherwise the Wasm runtime tries to download a fallback
- * font, which the CSP blocks.
+ * of the specs. Only characters the bundled fonts can draw before the first screen (Latin-1 plus – … „ “ « », and
+ * Cyrillic with ’ and № from the preloaded Noto Sans subset, see `WithFallbackFonts`), otherwise the Wasm runtime tries
+ * to download a fallback font, which the CSP blocks. No emoji or symbols: their fonts are loaded only after the first
+ * screen, for card texts.
  */
 interface Strings {
     val boardTitle: String
@@ -175,6 +176,7 @@ interface Strings {
     val formatCheckbox: String
     val formatLink: String
     val formatHighlight: String
+    val formatIcon: String
     val formatPreview: String
     val createdAt: String
 

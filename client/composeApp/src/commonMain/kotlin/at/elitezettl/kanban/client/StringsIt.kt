@@ -164,6 +164,7 @@ object StringsIt : Strings {
     override val formatCheckbox = "Casella di controllo"
     override val formatLink = "Link"
     override val formatHighlight = "Evidenzia"
+    override val formatIcon = "Icona"
     override val formatPreview = "Anteprima"
     override val createdAt = "il"
 
