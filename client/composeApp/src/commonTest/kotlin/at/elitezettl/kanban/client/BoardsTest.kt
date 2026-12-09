@@ -9,6 +9,8 @@ import at.elitezettl.kanban.client.board.BoardStore
 import at.elitezettl.kanban.client.board.Outcome
 import at.elitezettl.kanban.client.board.isGreyed
 import at.elitezettl.kanban.client.board.showsBoardBadge
+import at.elitezettl.kanban.client.season.Season
+import at.elitezettl.kanban.client.season.SeasonOverride
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.content.OutgoingContent
@@ -88,6 +90,23 @@ class BoardsTest {
         router.open("/")
         assertEquals(listOf("/"), navigator.pushed)
         assertEquals(Route.BoardList, router.route.value)
+    }
+
+    @Test
+    fun personalBoardTakesTheSeasonAndKeepsIt() {
+        assertEquals(
+            Resolved(Route.Personal(null, kiosk = false, SeasonOverride.Forced(Season.EASTER))),
+            resolve("/me", mapOf("season" to "easter"), "cms"),
+        )
+        val navigator = AddressBar("/ME", mapOf("board" to "cms", "season" to "0"))
+        val router = Router(navigator)
+
+        router.refresh()
+        assertEquals(Route.Personal("cms", kiosk = false, SeasonOverride.Off), router.route.value)
+        assertEquals("/me" to "board=cms&season=0", navigator.replaced)
+
+        router.setPersonalFilter("elektrik")
+        assertEquals("/me" to "season=0&board=elektrik", navigator.replaced)
     }
 
     @Test

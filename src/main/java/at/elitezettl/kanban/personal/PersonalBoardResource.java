@@ -46,7 +46,8 @@ public class PersonalBoardResource {
             + "language). boards lists every "
             + "board with open cards of the caller; with board only that board's cards are returned, the lanes stay "
             + "complete. Cards of protected boards the caller does not hold the role of are left out, also when "
-            + "they are assigned to the caller. An invalid board name is 400 naming board." + NO_PERSON)
+            + "they are assigned to the caller. season is the id of today's season (as on GET /api/board) or null. An "
+            + "invalid board name is 400 naming board." + NO_PERSON)
     public PersonalBoardDto board(@HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String language,
             @Parameter(description = "Board name to limit the cards to; absent for all boards.") @QueryParam("board") String board) {
         return personal.snapshot(user.username(), language, board);
@@ -58,7 +59,7 @@ public class PersonalBoardResource {
     @Operation(summary = "Live personal board stream", description = "Server-sent events like GET "
             + "/api/board/events: the first event 'snapshot' carries what GET /api/me/board returns with the same "
             + "board, another follows every committed change to any card or to the caller's personal board (coalesced "
-            + "within 200 ms), and a comment line at least every 25 s. In Keycloak mode the stream closes when the "
+            + "within 200 ms) and every change of today's season, and a comment line at least every 25 s. In Keycloak mode the stream closes when the "
             + "access token it was opened with expires." + NO_PERSON)
     public void events(@Context SseEventSink sink, @Context Sse sse, @Context HttpServerResponse response,
             @HeaderParam(HttpHeaders.ACCEPT_LANGUAGE) String language,

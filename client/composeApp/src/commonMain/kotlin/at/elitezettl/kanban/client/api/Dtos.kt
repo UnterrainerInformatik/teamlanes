@@ -131,7 +131,7 @@ data class PersonalLaneDto(
 /**
  * `GET /api/me/board`: the person's own lanes with every open card assigned to them, across boards. [board] is the
  * filter the answer was limited to, `null` for all boards; [boards] names every board with open cards of the person;
- * [colorIndex] is the colour of the person's team lane.
+ * [colorIndex] is the colour of the person's team lane; [season] is today's season id or `null`, as on the board view.
  */
 @Serializable
 data class PersonalBoardDto(
@@ -140,6 +140,7 @@ data class PersonalBoardDto(
     val board: String? = null,
     val boards: List<String> = emptyList(),
     val colorIndex: Int? = null,
+    val season: String? = null,
     val generatedAt: String? = null,
 )
 

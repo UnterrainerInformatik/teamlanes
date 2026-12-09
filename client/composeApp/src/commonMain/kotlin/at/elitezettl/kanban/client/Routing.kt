@@ -39,9 +39,11 @@ sealed interface Route {
     data class Done(val filters: DoneFilters) : Route
     /**
      * `/me`: the person's own lanes with their cards from every board, limited to [board] (`?board=`) when given;
-     * [kiosk] only to show that the view is not available there.
+     * [kiosk] only to show that the view is not available there; [season] is what `?season=` asks of the seasonal
+     * decoration.
      */
-    data class Personal(val board: String?, val kiosk: Boolean) : Route
+    data class Personal(val board: String?, val kiosk: Boolean, val season: SeasonOverride = SeasonOverride.None) :
+        Route
 
     /** A first path segment that is no board name. */
     data class InvalidBoard(val segment: String) : Route
@@ -75,7 +77,7 @@ fun resolve(path: String, query: Map<String, String>, defaultBoard: String): Res
     if (name == DONE_SEGMENT) return Resolved(Route.Done(DoneFilters.of(query)), DONE_PATH.takeIf { it != path })
     if (name == PERSONAL_SEGMENT) {
         val board = query["board"]?.lowercase()?.takeIf { BoardNames.isValid(it) }
-        return Resolved(Route.Personal(board, kiosk), "/$PERSONAL_SEGMENT".takeIf { it != path })
+        return Resolved(Route.Personal(board, kiosk, season), "/$PERSONAL_SEGMENT".takeIf { it != path })
     }
     if (!BoardNames.isValid(name)) return Resolved(Route.InvalidBoard(decoded))
     return Resolved(Route.Board(name, kiosk, season), "/$name".takeIf { it != path })

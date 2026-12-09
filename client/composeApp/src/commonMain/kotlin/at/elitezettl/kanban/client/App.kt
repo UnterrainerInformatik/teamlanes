@@ -189,6 +189,7 @@ fun App(
                             onBack = ::back,
                             onSetFilter = router::setPersonalFilter,
                             onOpenDone = { router.open(donePath(personalFilter)) },
+                            seasonOverride = current.season,
                             decorationOn = decorationOn,
                             onSelectDecoration = ::selectDecoration,
                             onSetKiosk = router::setKiosk,

@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import at.elitezettl.kanban.language.Language;
 import at.elitezettl.kanban.support.Api;
 import at.elitezettl.kanban.support.FakeKeycloakUsers;
+import at.elitezettl.kanban.support.MutableClock;
 import at.elitezettl.kanban.support.TestData;
 import at.elitezettl.kanban.support.Tokens;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -43,9 +45,30 @@ class PersonalBoardTest {
     @Inject
     EntityManagerFactory emf;
 
+    @Inject
+    MutableClock clock;
+
     @BeforeEach
     void reset() {
         testData.reset();
+    }
+
+    // --- Season ---
+
+    @Test
+    void snapshotCarriesTheSeason() {
+        clock.set(Instant.parse("2026-12-09T10:00:00Z"));
+        assertThat(asAnna().get("/api/me/board").then().statusCode(200).extract().jsonPath().getString("season"))
+                .isEqualTo("christmas");
+    }
+
+    @Test
+    void snapshotWithoutSeason() {
+        clock.set(Instant.parse("2026-09-15T10:00:00Z"));
+        JsonPath board = asAnna().get("/api/me/board").then().statusCode(200).extract().jsonPath();
+
+        assertThat(board.getMap("")).containsKey("season");
+        assertThat(board.getString("season")).isNull();
     }
 
     // --- Personal lanes ---

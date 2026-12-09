@@ -45,7 +45,9 @@ without it the cards of every board are included.
 - A snapshot follows every change that reaches the board streams (a card's assignee, text or due date shows on the
   personal board too) and every change to the caller's own personal board (`PersonalBoardChanged(owner)`: a lane
   added, renamed, moved or deleted, a card placed). That event goes only to the owner's streams; the board streams of
-  everybody get a snapshot as well, because the card label `personalLane` may have changed.
+  everybody get a snapshot as well, because the card label `personalLane` may have changed. A change of today's
+  season (`BoardChanged` from `DayWatcher` or the extra dates) reaches every personal stream too, with the new
+  `season`, also when the person has no open cards.
 - Snapshots built for the stream never create lanes: a person whose lanes were deleted meanwhile gets an empty board
   until their next direct request.
 

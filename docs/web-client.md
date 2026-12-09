@@ -488,7 +488,8 @@ team board.
 
 ## Seasonal decoration
 
-During a season (`season` of the board view, see [rest-api.md](rest-api.md#seasons)) the client draws a
+During a season (`season` of the board view or of the personal board, see [rest-api.md](rest-api.md#seasons)) the
+client draws, on a board and on `/me` alike, a
 deliberately kitschy decoration in the light and the dark theme (package `season`, spec `web-seasonal-themes`):
 Christmas with garlands, lights, candy canes, Santa's sleigh with reindeer and the Christkind on a snowy day or a
 starry night; New Year with subdued fireworks, streamers, confetti and lucky charms; Easter with bunnies, eggs in
@@ -496,8 +497,9 @@ grass, chicks and pussy willow; carnival, Valentine's Day and Halloween with the
 header and the board background (`SeasonalTint`; `SeasonalTintTest` keeps header texts at ≥ 4.5:1).
 
 - **Which season:** the address parameter first (`?season=0` none, `?season=easter` that season, for kiosk screens
-  and previews; never stored, unknown ids ignored), then the switch (`Aus` = none), then the board view's `season`
-  (`effectiveSeason`). An unknown id from a newer server shows nothing.
+  and previews; never stored, unknown ids ignored; on `/me` kept next to `board`, as in `/me?board=cms&season=easter`),
+  then the switch (`Aus` = none), then the `season` of the board view or the personal board (`effectiveSeason`). The
+  hint on `/me` in kiosk mode and for a guest in open mode stays plain. An unknown id from a newer server shows nothing.
 - **Slots, not an overlay:** the decoration draws only in places that hold no text: the board area behind the lanes
   (margins and gaps), faintly inside each lane behind its opaque cards, the lanes' top and bottom padding, the
   header's free space between texts and controls (a weighted spacer reports its bounds), the header's bottom padding,

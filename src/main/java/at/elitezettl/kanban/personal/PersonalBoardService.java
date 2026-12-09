@@ -32,6 +32,8 @@ import at.elitezettl.kanban.lane.LaneRepository;
 import at.elitezettl.kanban.language.DefaultLanguage;
 import at.elitezettl.kanban.live.BoardChanged;
 import at.elitezettl.kanban.live.PersonalBoardChanged;
+import at.elitezettl.kanban.season.Season;
+import at.elitezettl.kanban.season.SeasonService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
@@ -78,6 +80,9 @@ public class PersonalBoardService {
 
     @Inject
     ZoneId zone;
+
+    @Inject
+    SeasonService seasons;
 
     @Inject
     Event<BoardChanged> boardChanged;
@@ -395,7 +400,8 @@ public class PersonalBoardService {
         }
         Integer colorIndex = teamLanes.findByUsername(owner).map(LaneEntity::mainLane).map(lane -> lane.colorIndex)
                 .orElse(null);
-        return new PersonalBoardDto(owner, filter, List.copyOf(boards), colorIndex, result, now);
+        return new PersonalBoardDto(owner, filter, List.copyOf(boards), colorIndex, result,
+                seasons.current(today).map(Season::id).orElse(null), now);
     }
 
     private static LaneCards lane(List<LaneCards> board, long id) {

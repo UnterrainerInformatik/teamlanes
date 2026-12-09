@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -12,8 +13,10 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import at.elitezettl.kanban.card.DayWatcher;
 import at.elitezettl.kanban.support.Api;
 import at.elitezettl.kanban.support.FakeKeycloakUsers;
+import at.elitezettl.kanban.support.MutableClock;
 import at.elitezettl.kanban.support.SseTestClient;
 import at.elitezettl.kanban.support.SseTestClient.Message;
 import at.elitezettl.kanban.support.TestData;
@@ -41,6 +44,12 @@ class PersonalBoardEventsTest {
 
     @Inject
     TestData testData;
+
+    @Inject
+    MutableClock clock;
+
+    @Inject
+    DayWatcher watcher;
 
     @BeforeEach
     void reset() {
@@ -106,6 +115,34 @@ class PersonalBoardEventsTest {
             JsonPath snapshot = new JsonPath(stream.nextSnapshot(WAIT).data());
 
             assertThat(snapshot.getList("lanes[0].cards.title")).containsExactly("Zähler");
+        }
+    }
+
+    @Test
+    void seasonSwitchesAtMidnightWithoutOpenCards() throws Exception {
+        clock.set(Instant.parse("2026-11-30T22:59:00Z"));
+        watcher.check();
+        try (SseTestClient stream = SseTestClient.open(personalEvents, anna())) {
+            assertThat(new JsonPath(stream.nextSnapshot(WAIT).data()).getString("season")).isNull();
+            stream.collect(Duration.ofMillis(500));
+            clock.set(Instant.parse("2026-11-30T23:01:00Z"));
+
+            assertThat(watcher.check()).isTrue();
+
+            assertThat(snapshotWhere(stream, s -> "christmas".equals(s.getString("season")))).isNotNull();
+        }
+    }
+
+    @Test
+    void seasonSwitchedOnForTodayReachesThePersonalStream() throws Exception {
+        clock.set(Instant.parse("2026-11-15T10:00:00Z"));
+        try (SseTestClient stream = SseTestClient.open(personalEvents, anna())) {
+            assertThat(new JsonPath(stream.nextSnapshot(WAIT).data()).getString("season")).isNull();
+            stream.collect(Duration.ofMillis(500));
+
+            Api.asGeorg().body("[\"2026-11-15\"]").put("/api/seasons/christmas/extra-dates").then().statusCode(200);
+
+            assertThat(snapshotWhere(stream, s -> "christmas".equals(s.getString("season")))).isNotNull();
         }
     }
 

@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import at.elitezettl.kanban.client.board.MyCardsEntry
 import at.elitezettl.kanban.client.board.OpenModeMenu
 import at.elitezettl.kanban.client.board.PHONE_WIDTH
 import at.elitezettl.kanban.client.board.PhoneBoard
+import at.elitezettl.kanban.client.board.SeasonalHeader
 import at.elitezettl.kanban.client.board.WideBoard
 import at.elitezettl.kanban.client.cards.CardDialog
 import at.elitezettl.kanban.client.cards.CardDialogMode
@@ -74,7 +76,12 @@ import at.elitezettl.kanban.client.cards.orphanedDrag
 import at.elitezettl.kanban.client.localTime
 import at.elitezettl.kanban.client.people.ChoosePersonDialog
 import at.elitezettl.kanban.client.people.PeopleDialog
+import at.elitezettl.kanban.client.season.LocalDecoration
 import at.elitezettl.kanban.client.season.SeasonDatesDialog
+import at.elitezettl.kanban.client.season.SeasonOverride
+import at.elitezettl.kanban.client.season.decorationHeaderFree
+import at.elitezettl.kanban.client.season.effectiveSeason
+import at.elitezettl.kanban.client.season.rememberDecoration
 import at.elitezettl.kanban.client.strings
 import at.elitezettl.kanban.client.theme.Icons
 import at.elitezettl.kanban.client.theme.ThemeMode
@@ -117,7 +124,9 @@ internal fun laneKeyOf(board: PersonalBoardDto?, card: CardDto): String? =
  * `/me`: the person's own lanes with their open cards from every board, drag and drop between them, the lane menu,
  * `+ Spalte`, the board filter and the same card dialog as on the board. [onBack] opens the board shown last (or the
  * board list); [onSetFilter] keeps the filter in the address; [onOpenDone] opens the done cards. A guest in open
- * mode sees the hint to choose a person.
+ * mode sees the hint to choose a person. The seasonal decoration follows [seasonOverride] (the address),
+ * [decorationOn] (the switch in the user menu) and the snapshot's season, as on a team board; the guest's hint stays
+ * plain.
  */
 @Composable
 fun PersonalBoardScreen(
@@ -130,6 +139,7 @@ fun PersonalBoardScreen(
     onBack: () -> Unit,
     onSetFilter: (String?) -> Unit,
     onOpenDone: (() -> Unit)? = null,
+    seasonOverride: SeasonOverride = SeasonOverride.None,
     decorationOn: Boolean = true,
     onSelectDecoration: (Boolean) -> Unit = {},
     onSetKiosk: (Boolean) -> Unit = {},
@@ -153,6 +163,9 @@ fun PersonalBoardScreen(
     var testMail by remember { mutableStateOf(false) }
     val guest = store.openMode && me != null && me?.username == null
     val shown = board?.asBoard()
+    val decoration = rememberDecoration(
+        if (guest) null else effectiveSeason(seasonOverride, decorationOn, board?.season),
+    )
     val readMarker = remember { ReadMarker() }
     val openCardId = (dialog as? CardDialogMode.Edit)?.card?.id
     LaunchedEffect(shown, openCardId) {
@@ -199,12 +212,18 @@ fun PersonalBoardScreen(
         }
     }
 
+    CompositionLocalProvider(LocalDecoration provides decoration) {
     BoxWithConstraints(Modifier.fillMaxSize().orphanedDrag(drag, onDrop)) {
         val width = maxWidth
         val phone = width < PHONE_WIDTH
         var origin by remember { mutableStateOf(Offset.Zero) }
-        Surface(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        Surface(
+            Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() },
+            color = decoration?.tint?.background ?: MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
             Column(Modifier.fillMaxSize()) {
+                SeasonalHeader(decoration) {
                 Header(
                     boardName = strings.myCards,
                     overdueCount = shown?.overdueCardCount ?: 0,
@@ -239,9 +258,11 @@ fun PersonalBoardScreen(
                         onReloadPeople = if (store.openMode) null else ({ scope.launch { store.reloadPeople() } }),
                     )
                         .takeIf { me?.admin == true },
+                    freeSpace = Modifier.decorationHeaderFree(decoration),
                     myCards = MyCardsEntry(onPersonal = true, enabled = true, onClick = onBack),
                     showNewCard = false,
                 )
+                }
                 val current = board
                 when {
                     guest -> Hint(strings.personalGuest)
@@ -324,6 +345,7 @@ fun PersonalBoardScreen(
     if (managingPeople) PeopleDialog(store, onClose = { managingPeople = false })
     if (seasonDates) SeasonDatesDialog(store, onClose = { seasonDates = false })
     if (testMail) TestMailDialog(store, me?.email, onClose = { testMail = false })
+    }
 }
 
 /** Room for `+ Spalte` after the last lane. */

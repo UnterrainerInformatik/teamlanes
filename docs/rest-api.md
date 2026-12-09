@@ -619,7 +619,8 @@ dates may stay; they have no effect. Everyone may read them; only administrators
 [administration](#administration)), anyone else gets `403` and nothing changes.
 
 When today's season changes, through a PUT or at midnight (`DayWatcher`, also on a board without open cards), every
-open board stream receives a snapshot, so the wall screen switches by itself.
+open board stream and every open personal board stream receives a snapshot, so the wall screen and `/me` switch by
+themselves.
 
 ## Personal board
 
@@ -638,6 +639,7 @@ position, `updatedAt`, read marks of a card stay as they are).
     {"id": 18, "name": "In Arbeit", "position": 1, "cards": []},
     {"id": 19, "name": "Wartet", "position": 2, "cards": []}
   ],
+  "season": "christmas",
   "generatedAt": "2026-12-04T10:00:00Z"
 }
 ```
@@ -652,6 +654,8 @@ position, `updatedAt`, read marks of a card stay as they are).
   for a filter. The change endpoints take `?board=` too, so their answer matches what the client shows. The card
   `position` field is the team board position; the personal order is the order of `cards` in each lane.
 - `colorIndex` is the person's lane color, for drawing the lanes.
+- `season` is today's season id or `null`, as on the board view (see [seasons](#seasons)), so the client decorates
+  `/me` like a board.
 - Every card answer carries `personalLane` (see [card](#card)), so the team board can show where its assignee keeps it.
 - The board name `me` is reserved (`400` naming `board`), because `/me` is the personal board in the web client.
 - The personal board belongs to a person: an anonymous caller in open mode gets `409` on every `/api/me/board`,
