@@ -4,6 +4,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import at.elitezettl.kanban.client.markdown.HighlightColor
 import at.elitezettl.kanban.client.markdown.applyHighlight
+import at.elitezettl.kanban.client.markdown.continueList
 import at.elitezettl.kanban.client.markdown.insertLink
 import at.elitezettl.kanban.client.markdown.insertText
 import at.elitezettl.kanban.client.markdown.toggleBullet
@@ -12,6 +13,7 @@ import at.elitezettl.kanban.client.markdown.toggleCheckboxItem
 import at.elitezettl.kanban.client.markdown.wrapInline
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class MarkdownEditingTest {
 
@@ -229,5 +231,105 @@ class MarkdownEditingTest {
         assertEquals("Team 👩‍💻 da", result.text)
         assertEquals(TextRange(5 + icon.length), result.selection)
         assertEquals(" da", result.text.substring(result.selection.start))
+    }
+
+    /** The value after pressing Enter in [text] at the `|`, or with the selection between two `|`. */
+    private fun enter(text: String): Pair<TextFieldValue, TextFieldValue> {
+        val first = text.indexOf('|')
+        val second = text.indexOf('|', first + 1)
+        val plain = text.replace("|", "")
+        val selection = if (second < 0) TextRange(first) else TextRange(first, second - 1)
+        val previous = TextFieldValue(plain, selection)
+        val next = TextFieldValue(
+            plain.substring(0, selection.min) + "\n" + plain.substring(selection.max),
+            TextRange(selection.min + 1),
+        )
+        return previous to next
+    }
+
+    /** [continueList] after Enter at the `|` of [text], shown with `|` at the resulting cursor; `null` when left alone. */
+    private fun continued(text: String): String? {
+        val (previous, next) = enter(text)
+        val result = continueList(previous, next) ?: return null
+        assertEquals(TextRange(result.selection.start), result.selection)
+        return result.text.substring(0, result.selection.start) + "|" + result.text.substring(result.selection.start)
+    }
+
+    @Test
+    fun bulletContinues() {
+        assertEquals("Material\n- Monitor\n- |", continued("Material\n- Monitor|"))
+    }
+
+    @Test
+    fun starAndPlusBulletsRepeatAsTheyAre() {
+        assertEquals("T\n* a\n* |", continued("T\n* a|"))
+        assertEquals("T\n+ a\n+ |", continued("T\n+ a|"))
+    }
+
+    @Test
+    fun checkboxContinuesEmpty() {
+        assertEquals("T\n- [x] Rechner holen\n- [ ] |", continued("T\n- [x] Rechner holen|"))
+        assertEquals("T\n- [X] a\n- [ ] |", continued("T\n- [X] a|"))
+        assertEquals("T\n* [ ] a\n- [ ] |", continued("T\n* [ ] a|"))
+    }
+
+    @Test
+    fun numberedItemCountsUp() {
+        assertEquals("T\n2. Neu aufsetzen\n3. |", continued("T\n2. Neu aufsetzen|"))
+        assertEquals("T\n9. a\n10. |", continued("T\n9. a|"))
+    }
+
+    @Test
+    fun indentationIsKept() {
+        assertEquals("T\n  - Monitor\n  - |", continued("T\n  - Monitor|"))
+        assertEquals("T\n\t1. a\n\t2. |", continued("T\n\t1. a|"))
+    }
+
+    @Test
+    fun emptyItemEndsTheList() {
+        assertEquals("T\n- [ ] Toner bestellen\n|", continued("T\n- [ ] Toner bestellen\n- [ ] |"))
+        assertEquals("T\n- a\n|\nweiter", continued("T\n- a\n  -   |\nweiter"))
+        assertEquals("T\n|", continued("T\n- [ ]|"))
+    }
+
+    @Test
+    fun splitInTheMiddle() {
+        assertEquals("T\n- Monitor \n- |Tastatur", continued("T\n- Monitor |Tastatur"))
+    }
+
+    @Test
+    fun cursorInTheMarkerBreaksPlain() {
+        assertNull(continued("T\n-| Monitor"))
+        assertNull(continued("T\n |  - Monitor"))
+        assertNull(continued("T\n- [|x] a"))
+    }
+
+    @Test
+    fun plainLinesTitleAndCodeStayPlain() {
+        assertNull(continued("T\nDrucker tauschen|"))
+        assertNull(continued("- Titel|"))
+        assertNull(continued("T\n```\n- [ ] kein Punkt|\n```"))
+        assertNull(continued("T\n# Kopf|"))
+    }
+
+    @Test
+    fun unclosedFenceDoesNotStopTheList() {
+        assertEquals("T\n```\n- a\n- |", continued("T\n```\n- a|"))
+    }
+
+    @Test
+    fun selectionReplacedByEnter() {
+        assertEquals("T\n- Mon\n- |tatur", continued("T\n- Mon|itor Tas|tatur"))
+    }
+
+    @Test
+    fun otherChangesAreLeftAlone() {
+        val previous = TextFieldValue("T\n- a", TextRange(5))
+        // Paste of text with a line break
+        assertNull(continueList(previous, TextFieldValue("T\n- ab\nc", TextRange(9))))
+        // A line break plus another change
+        assertNull(continueList(previous, TextFieldValue("T\n- A\n", TextRange(6))))
+        // A typed character
+        assertNull(continueList(previous, TextFieldValue("T\n- ab", TextRange(6))))
     }
 }

@@ -140,6 +140,7 @@ import at.elitezettl.kanban.client.markdown.EmojiBlockTransformation
 import at.elitezettl.kanban.client.markdown.HighlightColor
 import at.elitezettl.kanban.client.markdown.LocalIconFonts
 import at.elitezettl.kanban.client.markdown.applyHighlight
+import at.elitezettl.kanban.client.markdown.continueList
 import at.elitezettl.kanban.client.markdown.insertLink
 import at.elitezettl.kanban.client.markdown.insertText
 import at.elitezettl.kanban.client.markdown.markdownInlineContent
@@ -320,6 +321,8 @@ fun CardDialog(
     // Undo history of the card text; the revision makes the undo and redo buttons follow it
     val history = remember { TextHistory(textValue) }
     var historyRevision by remember { mutableIntStateOf(0) }
+    // Set by Shift+Enter: the next change of the text field is a plain line break that continues no list
+    var plainBreak by remember { mutableStateOf(false) }
     var fields by remember { mutableStateOf(PriorityFields.of(card, localToday())) }
     var assignee by remember {
         mutableStateOf(
@@ -582,6 +585,16 @@ fun CardDialog(
     }
 
     /**
+     * A change typed in the text field: a single Enter in a list item continues or ends the list ([continueList]),
+     * recorded as an undo step of its own, unless Shift+Enter asked for a plain line break.
+     */
+    fun typeText(value: TextFieldValue) {
+        val continued = if (plainBreak) null else continueList(textValue, value)
+        plainBreak = false
+        if (continued != null) changeText(continued, typing = false) else changeText(value, typing = true)
+    }
+
+    /**
      * Puts an undone or redone [value] in place: a text change like any other, saved after the typing pause in the
      * text field and at once in the rendered view.
      */
@@ -649,8 +662,14 @@ fun CardDialog(
         }
     }
 
+    /**
+     * The dialog's keys: Escape closes a menu or the dialog, Ctrl+Enter creates or closes, Ctrl+Z / Ctrl+Y undo and
+     * redo the card text, Ctrl+Delete asks to delete, typing in the rendered view switches to the text field.
+     * Shift+Enter goes through to the text field as a plain line break; any other key clears that.
+     */
     fun onDialogKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
+        plainBreak = event.key.isEnter() && event.isShiftPressed
         if (openMenu != null && event.key == Key.Escape) {
             openMenu = null
             return true
@@ -789,7 +808,7 @@ fun CardDialog(
                     textFocus.requestFocus()
                 },
                 onPreview = ::showRendered,
-                onTextChange = { changeText(it, typing = true) },
+                onTextChange = ::typeText,
                 onTextFocus = {
                     textFocused = it
                     if (it) focusMemory.last = textFocus

@@ -106,6 +106,27 @@ fun contentStart(line: String): Int {
 }
 
 /**
+ * The marker of a list item line: [end] is the offset after the leading blanks and the marker (with its checkbox), and
+ * [next] the leading blanks and marker that continue the list on the following line: a bullet repeats as it is, a number
+ * counts up and a checkbox continues as an empty `- [ ] `.
+ */
+class ListMarker(val end: Int, val next: String)
+
+/** The list marker of [line] as [parseMarkdownLine] reads it (bullet, checkbox or numbered item), or `null`. */
+fun listMarker(line: String): ListMarker? {
+    LIST_ITEM.find(line)?.let { match ->
+        val indent = match.groupValues[1]
+        val next = if (match.groups[3] == null) indent + match.groupValues[2] + " " else "$indent- [ ] "
+        return ListMarker(match.range.last + 1, next)
+    }
+    NUMBERED_ITEM.find(line)?.let { match ->
+        val number = match.groupValues[2].dropLast(1).toLong() + 1
+        return ListMarker(match.range.last + 1, "${match.groupValues[1]}$number. ")
+    }
+    return null
+}
+
+/**
  * A code fence: three backticks, optionally a language word, trailing blanks. The server skips checklist items inside
  * code blocks with the same rule (`CODE_FENCE` in `CardRules.java`); when one of them changes, change the other too.
  */

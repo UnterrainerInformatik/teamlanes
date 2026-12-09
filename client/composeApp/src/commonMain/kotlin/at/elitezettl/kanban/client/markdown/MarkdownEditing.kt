@@ -122,6 +122,42 @@ fun toggleCheckboxItem(value: TextFieldValue): TextFieldValue {
     }
 }
 
+/**
+ * Continues or ends a list when the text field went from [previous] to [next] by a single Enter: exactly one `\n`
+ * replaced the old selection and the cursor sits right after it. On a list item line other than the first and outside
+ * a fenced code block, with the cursor after the marker, an item with text gets the marker of the next item
+ * ([ListMarker.next]) after the line break, so the text after the cursor moves into the new item; an item holding
+ * nothing but its marker is cleared instead and no line break is added, which ends the list. Returns `null` for every
+ * other change, which stays as it is.
+ */
+fun continueList(previous: TextFieldValue, next: TextFieldValue): TextFieldValue? {
+    val old = previous.text
+    val start = previous.selection.min
+    val end = previous.selection.max
+    val text = next.text
+    if (next.selection != TextRange(start + 1) || text.length != old.length - (end - start) + 1) return null
+    if (text[start] != '\n' || !text.startsWith(old.substring(0, start)) || !text.endsWith(old.substring(end))) return null
+
+    // The text with the selection removed and without the line break; the line break goes in at start
+    val base = old.substring(0, start) + old.substring(end)
+    val lineStart = base.lastIndexOf('\n', start - 1) + 1
+    if (lineStart == 0) return null
+    val lineEnd = base.indexOf('\n', start).let { if (it < 0) base.length else it }
+    val lineIndex = base.subSequence(0, lineStart).count { it == '\n' }
+    if (lineIndex in codeBlockLines(base.split('\n'), firstLine = 1)) return null
+    val line = base.substring(lineStart, lineEnd)
+    val marker = listMarker(line) ?: return null
+    if (start - lineStart < marker.end) return null
+    if (line.substring(marker.end).isBlank()) {
+        return TextFieldValue(base.substring(0, lineStart) + base.substring(lineEnd), TextRange(lineStart))
+    }
+    val inserted = "\n" + marker.next
+    return TextFieldValue(
+        base.substring(0, start) + inserted + base.substring(start),
+        TextRange(start + inserted.length),
+    )
+}
+
 /** What picking an icon does: [inserted] replaces the selection (or goes in at the cursor), the cursor after it. */
 fun insertText(value: TextFieldValue, inserted: String): TextFieldValue {
     val text = value.text

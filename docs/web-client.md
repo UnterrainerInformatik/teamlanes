@@ -803,7 +803,7 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
   closing (`cards/TextHistory.kt`, pure, unit-tested in `TextHistoryTest`). Steps are: a run of typing, deleting and
   pasting with less than one second between the changes (the autosave pause); each formatting or colour button; each
   checkbox tick or untick in the rendered view; the character typed in the rendered view that switches to the text
-  field. Moving the cursor or the selection alone is no step. A new change after an undo drops what could have been
+  field; each list continuation or ended list (see "Lists continue on Enter"). Moving the cursor or the selection alone is no step. A new change after an undo drops what could have been
   redone; the history keeps the last 100 steps. `Rückgängig` / `Wiederholen` in the toolbar and `Ctrl+Z` /
   `Ctrl+Y` / `Ctrl+Shift+Z` (also with `Cmd`) act in the text field and, keys only, in the rendered view while
   the due date field does not have the focus; there the field keeps its own undo. The dialog's
@@ -812,6 +812,20 @@ compact kiosk card and in the opened card (`web-markdown` spec). Parser in `Mark
   undone or redone text is a text change like any other: in the text field it is saved after the pause, in the
   rendered view at once, for a new card it goes out with `Anlegen`; the focus stays where it was. Disabled while
   the card is being created or deleted and while the person picker is open.
+- **Lists continue on Enter:** Enter on a list item line (`- `, `* `, `+ `, `1. `, `- [ ] `, `- [x] `, after
+  leading spaces or tabs) below the title and outside a closed code block starts the next line with the same
+  indentation and the next marker: a bullet repeats, a number counts up (`9.` → `10.`), a checkbox continues as an
+  empty `- [ ] `. With the cursor in the middle of the item the rest of the line moves into the new item. Enter on an
+  item that holds nothing but its marker clears the line instead (no new line), which ends the list. With the cursor
+  in the leading spaces or the marker, on the title line, on plain lines and inside a code block Enter is a plain line
+  break; `Shift+Enter` always is. The pure function `continueList(previous, next)` (`markdown/MarkdownEditing.kt`,
+  unit-tested in `MarkdownEditingTest`; markers from `listMarker` in `MarkdownLine.kt`, the parser the renderer uses)
+  looks at the value change, not at the key: it acts only when exactly one `\n` replaced the old selection and the
+  cursor sits right after it, so the Enter of a touch keyboard, which often sends no key event in a browser, works
+  too, and a paste with line breaks is left alone. `CardDialog.typeText` records a continued value as an undo step of
+  its own, so one `Ctrl+Z` returns to the text before Enter. `Shift+Enter` sets a one-shot flag in `onDialogKey`
+  (cleared by any other key) that makes the next change skip `continueList`. No outdent and no renumbering of later
+  items.
 - **Colour emoji in the field:** the web font has no emoji, so `EmojiBlockTransformation` draws each of the 8 as a
   coloured block; the stored text keeps the emoji, and Backspace / Delete remove a block as one character.
 
@@ -1028,6 +1042,8 @@ the same actions as the buttons):
 | `Ctrl+Entf` (`Ctrl+Delete`) | opened card only: ask for the delete confirmation, as `Löschen` |
 | `Ctrl+Z` / `Cmd+Z` | undo the last change of the card text, as `Rückgängig`; in the text field and the rendered view, not in the due date field |
 | `Ctrl+Y`, `Ctrl+Shift+Z` (`Cmd` too) | redo, as `Wiederholen`; same places as undo |
+| `Enter` in a list item (text field) | continue the list with the next marker, or end it on an empty item (see "Lists continue on Enter") |
+| `Shift+Enter` (text field) | plain line break, never continues a list |
 | `Enter` / `Esc` in the confirmation | delete / close only the confirmation |
 | `Esc` in the person picker | close only the picker, as `Abbrechen`; the card dialog stays open. Handled by `PersonPicker` itself (`onPreviewKeyEvent`, as the confirmation does, since `onDismissRequest` does not fire for `Esc` on Wasm), so it works after a drop on `Zuweisen` too. The `Esc` removes the focused search field, which leaves the browser focus on `<body>` where Compose gets no keys; `restoreKeyboardFocus()` puts it back on the Compose canvas two frames later |
 
